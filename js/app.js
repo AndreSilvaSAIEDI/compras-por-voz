@@ -16,7 +16,9 @@ const lerNumero = t => {
   return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
 };
 
-let dados = carregar();
+// A lista é só um lembrete: nunca guarda preço.
+const semValores = d => { d.lista.forEach(i => { i.valor = null; }); return d; };
+let dados = semValores(carregar());
 let aba = dados.carrinho.length ? 'carrinho' : 'lista';
 
 function el(tag, props = {}, ...filhos) {
@@ -62,11 +64,10 @@ function linha(item, qual) {
   const c = (classe, texto) => el('span', { className: `${classe} num` }, texto);
   const dadosItem = el('button', { type: 'button', className: 'dados', onclick: () => editar(item, qual) },
     el('span', { className: 'c-produto' }, item.produto), c('c-qtd', formatarNumero(item.qtd)), c('c-medida', item.medida),
-    c('c-valor', semPreco ? '—' : dinheiro(item.valor)),
-    c('c-total', semPreco ? (qual === 'carrinho' ? 'Sem preço' : '—') : dinheiro(totalDe(item))));
+    ...(qual === 'lista' ? [] : [c('c-valor', semPreco ? '—' : dinheiro(item.valor)), c('c-total', semPreco ? 'Sem preço' : dinheiro(totalDe(item)))]));
   if (qual === 'carrinho') return el('div', { className: `linha${semPreco ? ' sem-valor sem-preco' : ''}` }, dadosItem);
   const feito = naLista(item);
-  return el('div', { className: `linha${feito ? ' feito' : ''}${semPreco ? ' sem-valor' : ''}` },
+  return el('div', { className: `linha${feito ? ' feito' : ''}` },
     el('button', { type: 'button', className: 'marca', role: 'checkbox', 'aria-checked': String(feito),
       'aria-label': `${item.produto} no carrinho`, onclick: () => marcar(item) }), dadosItem);
 }
@@ -75,8 +76,8 @@ function grupos(itens, qual) {
   return CATEGORIAS.filter(c => itens.some(i => i.categoria === c)).map(cat => {
     const doGrupo = itens.filter(i => i.categoria === cat), soma = somar(doGrupo);
     return el('section', { className: `categoria${qual === 'lista' ? ' com-marca' : ''}` },
-      el('header', {}, el('span', {}, cat), el('span', {}, soma || qual === 'carrinho' ? dinheiro(soma) : '')),
-      el('div', { className: 'colunas', 'aria-hidden': 'true' }, ...[['produto', 'Produto'], ['qtd', 'Qtd'], ['medida', 'Medida'], ['valor', 'Valor'], ['total', 'Valor total']]
+      el('header', {}, el('span', {}, cat), qual === 'carrinho' ? el('span', {}, dinheiro(soma)) : null),
+      el('div', { className: 'colunas', 'aria-hidden': 'true' }, ...[['produto', 'Produto'], ['qtd', 'Qtd'], ['medida', 'Medida'], ...(qual === 'lista' ? [] : [['valor', 'Valor'], ['total', 'Valor total']])]
         .map(([k, t]) => el('span', { className: `c-${k}` }, t))),
       ...doGrupo.map(i => linha(i, qual)));
   });
@@ -100,8 +101,8 @@ function desenhar() {
   $('#barra').hidden = !L;
   $('#barra i').style.width = `${Math.min(100, uso * 100)}%`;
 
-  const faltam = dados.lista.filter(i => !naLista(i)).length, previsto = somar(dados.lista);
-  $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo no carrinho'}${previsto ? `, previsto ${dinheiro(previsto)}` : ''}` : '';
+  const faltam = dados.lista.filter(i => !naLista(i)).length;
+  $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo no carrinho'}` : '';
   $('#itens-lista').replaceChildren(...(dados.lista.length ? grupos(dados.lista, 'lista')
     : [vazio('Sua lista está vazia', 'Toque no microfone e fale o que precisa comprar, por exemplo: “2 quilos de tomate”.')]));
   $('#itens-carrinho').replaceChildren(...(dados.carrinho.length ? grupos(dados.carrinho, 'carrinho')
@@ -122,7 +123,7 @@ function compra(c) {
       el('button', { type: 'button', className: 'secundario', onclick: () => {
         const novos = c.itens.filter(i => !dados.lista.some(l => normalizar(l.produto) === normalizar(i.produto)));
         aba = 'lista';
-        alterar(() => novos.forEach(i => dados.lista.push({ ...i, id: novoId(), noCarrinho: null })), `${plural(novos.length, 'item incluído', 'itens incluídos')} na lista.`);
+        alterar(() => novos.forEach(i => dados.lista.push({ ...i, id: novoId(), valor: null, noCarrinho: null })), `${plural(novos.length, 'item incluído', 'itens incluídos')} na lista.`);
       } }, 'Usar como lista')));
 }
 
@@ -147,6 +148,10 @@ function executar(frases) {
   const itens = dados[modo];
 
   if (r.acao === 'desfazer') { desfazer(); return true; }
+  if (modo === 'lista' && r.valor != null) {
+    if (r.acao !== 'adicionar') { avisar('A lista não usa preço. Informe o valor no Carrinho.'); return false; }
+    r.valor = null;
+  }
   if (r.acao === 'precoUltimo') {
     const alvo = itens.findLast ? itens.findLast(i => i.valor == null) : [...itens].reverse().find(i => i.valor == null);
     if (!alvo) { avisar('Ouvi só o preço. Fale também o produto.'); return false; }
@@ -169,7 +174,6 @@ function executar(frases) {
   if (modo === 'lista') { alterar(() => dados.lista.push(item), `${descrever(item)} na lista.`); return true; }
   const daLista = acharItem(item.produto, dados.lista.filter(i => !naLista(i)), { mesmaCategoria: item.categoria });
   if (daLista && item.valor == null) {
-    item.valor = daLista.valor;
     if (!r.qtdDita) { item.qtd = daLista.qtd; item.medida = daLista.medida; }
   }
   alterar(() => porNoCarrinho(item, daLista), item.valor == null ? `${item.produto} sem preço. Fale só o valor para completar.` : `${descrever(item)}${daLista ? ' (estava na lista)' : ''}`);
@@ -197,6 +201,7 @@ function editar(item, qual) {
   $('#dlg-titulo').textContent = qual === 'marcar' ? 'Colocar no carrinho' : 'Editar item';
   f.querySelector('.principal').textContent = qual === 'marcar' ? 'Colocar' : 'Salvar';
   f.querySelector('[data-remover]').hidden = qual === 'marcar';
+  f.valor.parentElement.hidden = f.querySelector('.dlg-total').hidden = qual === 'lista';
   f.querySelector('.erro').textContent = '';
   f.produto.value = item.produto; f.qtd.value = formatarNumero(item.qtd); f.medida.value = item.medida; f.categoria.value = item.categoria;
   f.valor.value = item.valor == null ? '' : (item.valor / 100).toFixed(2).replace('.', ',');
@@ -220,7 +225,7 @@ function editar(item, qual) {
     }, qual === 'marcar' ? `${descrever(n)}` : 'Item salvo.');
   };
   dlg.showModal();
-  if (qual === 'marcar' || item.valor == null) f.valor.focus();
+  if (qual !== 'lista' && item.valor == null) f.valor.focus();
 }
 
 const dl = $('#dlg-limite'), fl = dl.querySelector('form');
@@ -276,7 +281,7 @@ $('#arquivo').onchange = async e => {
   try { lido = validar(JSON.parse(await arq.text())); } catch { /* inválido */ }
   if (!lido) return avisar('Este arquivo não é um backup do app.');
   confirmar('Restaurar este backup?', `Ele tem ${plural(lido.historico.length, 'compra', 'compras')} no histórico e substitui tudo que está neste aparelho.`, 'Restaurar',
-    () => alterar(() => { dados = lido; }, 'Backup restaurado.'));
+    () => alterar(() => { dados = semValores(lido); }, 'Backup restaurado.'));
 };
 
 /* ---------- entrada ---------- */
@@ -302,7 +307,7 @@ if (temVoz) {
 } else mic.onclick = () => { $('#frase').focus(); avisar('Este navegador não reconhece voz. Use o microfone do teclado ou digite.'); };
 
 // Outra aba aberta do app: mostra sempre os dados mais recentes.
-addEventListener('storage', e => { if (e.key === 'compras-por-voz') { dados = carregar(); anterior = null; desenhar(); } });
+addEventListener('storage', e => { if (e.key === 'compras-por-voz') { dados = semValores(carregar()); anterior = null; desenhar(); } });
 
 desenhar();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
