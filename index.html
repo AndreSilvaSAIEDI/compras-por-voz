@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compras por voz</title>
+<meta name="description" content="Lista de compras e total do carrinho por voz">
+<meta name="theme-color" content="#ffd21f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compras">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-aba="lista">
+<header class="etiqueta">
+  <div class="etiqueta-total">
+    <span id="rotulo-total">Total do carrinho</span>
+    <output id="total" aria-live="polite">R$ 0,00</output>
+  </div>
+  <div class="etiqueta-lado">
+    <span id="resumo"></span>
+    <button type="button" id="btn-limite" class="texto">Definir limite</button>
+  </div>
+  <div class="barra" id="barra" hidden><i></i></div>
+</header>
+
+<main>
+  <section id="tela-lista" aria-labelledby="t-lista">
+    <div class="titulo"><h2 id="t-lista">Lista</h2><span id="info-lista"></span></div>
+    <div id="itens-lista"></div>
+  </section>
+  <section id="tela-carrinho" aria-labelledby="t-carrinho">
+    <div class="titulo"><h2 id="t-carrinho">Carrinho</h2><button type="button" id="btn-finalizar" class="secundario">Finalizar compra</button></div>
+    <div id="itens-carrinho"></div>
+  </section>
+  <section id="tela-historico" aria-labelledby="t-historico">
+    <div class="titulo"><h2 id="t-historico">Histórico</h2></div>
+    <div id="itens-historico"></div>
+    <div class="backup">
+      <h3>Backup</h3>
+      <p>Seus dados ficam só neste aparelho. Salve um arquivo para guardar ou levar para outro.</p>
+      <button type="button" id="btn-exportar" class="secundario">Salvar backup</button>
+      <button type="button" id="btn-importar" class="secundario">Restaurar backup</button>
+      <input type="file" id="arquivo" accept="application/json,.json" hidden>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div id="aviso" role="status" hidden><span></span><button type="button" class="texto"></button></div>
+  <form id="entrada" autocomplete="off">
+    <input id="frase" type="text" enterkeyhint="done" aria-label="Digite o item" placeholder="Ex.: arroz 5 kg">
+    <button type="submit" class="secundario" id="btn-incluir">Incluir</button>
+    <button type="button" id="mic" aria-pressed="false" aria-label="Falar item">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+    </button>
+  </form>
+  <nav aria-label="Telas">
+    <button type="button" data-ir="lista">Lista</button>
+    <button type="button" data-ir="carrinho">Carrinho</button>
+    <button type="button" data-ir="historico">Histórico</button>
+  </nav>
+</footer>
+
+<dialog id="dlg-item" aria-labelledby="dlg-titulo">
+  <form method="dialog">
+    <h2 id="dlg-titulo">Editar item</h2>
+    <label>Produto<input name="produto" required maxlength="80"></label>
+    <div class="trio">
+      <label>Qtd<input name="qtd" inputmode="decimal" required></label>
+      <label>Medida<select name="medida"></select></label>
+      <label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>
+    </div>
+    <label>Categoria<select name="categoria"></select></label>
+    <p class="dlg-total">Valor total <strong></strong></p>
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="texto perigo" data-remover>Remover</button>
+      <button type="button" class="secundario" data-fechar>Cancelar</button>
+      <button type="submit" class="principal">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-limite" aria-labelledby="lim-titulo">
+  <form method="dialog">
+    <h2 id="lim-titulo">Limite de gasto</h2>
+    <p>O topo avisa quando o carrinho passar de 80% e quando estourar.</p>
+    <label>Limite (R$)<input name="limite" inputmode="decimal" placeholder="Ex.: 400"></label>
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="texto perigo" data-remover>Sem limite</button>
+      <button type="button" class="secundario" data-fechar>Cancelar</button>
+      <button type="submit" class="principal">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirma" aria-labelledby="conf-titulo">
+  <form method="dialog">
+    <h2 id="conf-titulo"></h2><p></p>
+    <div class="acoes">
+      <button type="button" class="secundario" data-fechar>Cancelar</button>
+      <button type="submit" class="principal"></button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

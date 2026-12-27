@@ -1,0 +1,2 @@
+{ "name": "compras-por-voz", "private": true, "type": "module",
+  "scripts": { "test": "node --test testes/*.test.js", "start": "node servidor.js" } }
