@@ -312,6 +312,28 @@ $('#arquivo').onchange = async e => {
     () => alterar(() => { dados = semValores(lido); }, 'Backup restaurado.'));
 };
 
+/* ---------- tema ---------- */
+const TEMAS = {
+  auto: ['Automático', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="cheio"/>'],
+  claro: ['Claro', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>'],
+  escuro: ['Escuro', '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'],
+};
+function aplicarTema(t) {
+  if (!Object.hasOwn(TEMAS, t)) t = 'auto';
+  document.documentElement.dataset.tema = t;
+  document.querySelectorAll('.tema').forEach(b => {
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TEMAS[t][1]}</svg>`;
+    b.setAttribute('aria-label', `Tema: ${TEMAS[t][0]}. Trocar`);
+  });
+}
+document.querySelectorAll('.tema').forEach(b => b.onclick = () => {
+  const nomes = Object.keys(TEMAS), t = nomes[(nomes.indexOf(document.documentElement.dataset.tema) + 1) % 3];
+  aplicarTema(t);
+  try { localStorage.setItem('compras-tema', t); } catch { /* só não lembra */ }
+  avisar(t === 'auto' ? 'Tema automático: segue o aparelho.' : `Tema ${TEMAS[t][0].toLowerCase()}.`);
+});
+aplicarTema(document.documentElement.dataset.tema);
+
 /* ---------- entrada ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { aba = b.dataset.ir; desenhar(); scrollTo(0, 0); });
 $('#entrada').onsubmit = e => {

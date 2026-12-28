@@ -11,18 +11,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
+<script>try { document.documentElement.dataset.tema = localStorage.getItem('compras-tema') || 'auto'; } catch {}</script>
 <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body data-aba="lista">
 <main>
   <section id="tela-lista" aria-labelledby="t-lista">
-    <div class="topo"><h1 id="t-lista">Lista</h1><span id="info-lista"></span></div>
+    <div class="topo"><h1 id="t-lista">Lista</h1><span id="info-lista"></span><button type="button" class="tema"></button></div>
     <div class="barra" id="progresso" hidden><i></i></div>
     <div id="itens-lista"></div>
   </section>
   <section id="tela-carrinho" aria-labelledby="t-carrinho">
     <div class="hero">
-      <div class="hero-linha"><h1 id="t-carrinho">Carrinho</h1><span id="resumo"></span></div>
+      <div class="hero-linha"><h1 id="t-carrinho">Carrinho</h1><span id="resumo"></span><button type="button" class="tema"></button></div>
       <output id="total" aria-live="polite">R$ 0,00</output>
       <span id="rotulo-total">Total do carrinho</span>
       <div class="barra" id="barra" hidden><i></i></div>
@@ -34,7 +35,7 @@
     <div id="itens-carrinho"></div>
   </section>
   <section id="tela-historico" aria-labelledby="t-historico">
-    <div class="topo"><h1 id="t-historico">Histórico</h1></div>
+    <div class="topo"><h1 id="t-historico">Histórico</h1><button type="button" class="tema"></button></div>
     <div id="itens-historico"></div>
     <div class="backup">
       <h2>Backup</h2>
