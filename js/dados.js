@@ -1,6 +1,6 @@
 // Guarda tudo no próprio aparelho.
 const CHAVE = 'compras-por-voz';
-const vazio = () => ({ lista: [], carrinho: [], historico: [], aprendidas: {}, limite: null });
+const vazio = () => ({ lista: [], carrinho: [], historico: [], aprendidas: {}, limite: null, versao: 2 });
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 const ehItem = i => i && typeof i.id === 'string' && typeof i.produto === 'string' && i.qtd > 0
@@ -10,7 +10,13 @@ export function validar(d) {
   if (!d || ![d.lista, d.carrinho, d.historico].every(Array.isArray)) return null;
   if (![...d.lista, ...d.carrinho].every(ehItem)) return null;
   if (!d.historico.every(c => c && typeof c.id === 'string' && !isNaN(new Date(c.data)) && Array.isArray(c.itens) && c.itens.every(ehItem))) return null;
-  return { lista: d.lista, carrinho: d.carrinho, historico: d.historico,
+  // Versão 1 guardava "Arroz 5 kg, 1 un"; agora é "Arroz, 5 kg".
+  if (!(d.versao >= 2)) [...d.lista, ...d.carrinho].forEach(i => {
+    const m = i.qtd === 1 && i.medida === 'un' && /^(.+\S) (\d+(?:,\d+)?) (kg|g|L|ml)$/.exec(i.produto);
+    const n = m && parseFloat(m[2].replace(',', '.'));
+    if (n > 0) Object.assign(i, { produto: m[1], qtd: n, medida: m[3], fechado: n !== 1 || m[3] === 'g' || m[3] === 'ml' });
+  });
+  return { versao: 2, lista: d.lista, carrinho: d.carrinho, historico: d.historico,
     aprendidas: d.aprendidas && typeof d.aprendidas === 'object' ? d.aprendidas : {}, limite: d.limite > 0 ? d.limite : null };
 }
 export function carregar() {

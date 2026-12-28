@@ -145,19 +145,24 @@ function interpretarItem(s, { modo, aprendidas }) {
   const semMarca = limparNome(nome.replace('\u0001', ' '));
   const categoria = categoriaDe(semMarca, aprendidas);
   const qtdDita = qtd != null || !!tam;
+  let fechado = false; // true: o valor é do pacote inteiro, não de cada kg ou L
 
   if (medida === 'dz' && qtd === 0.5 && por !== 'dz') {
     nome = `${semMarca} 6 un`; qtd = 1; medida = 'un';
   } else if (tam) {
-    // Vendido a peso (valor é do quilo) ou embalagem fechada ("arroz 5 kg", valor do pacote)?
+    // Vendido a peso (valor é do quilo), embalagem fechada ("arroz 5 kg", valor do pacote)
+    // ou várias embalagens ("2 arroz 5 kg": o tamanho fica no nome)?
     const aPeso = qtd == null && (por === 'kg' || por === 'L' || tam.composto && tam.un === 'kg'
       || ['Hortifruti', 'Açougue'].includes(categoria) && ['kg', 'g'].includes(tam.un)
       || tam.antes && ['Frios e laticínios', 'Padaria', 'Outros'].includes(categoria));
     if (aPeso) {
-      const mil = tam.un === 'g' || tam.un === 'ml';
+      const mil = modo === 'carrinho' && (tam.un === 'g' || tam.un === 'ml');
       qtd = mil ? tam.n / 1000 : tam.n;
-      medida = ['kg', 'g'].includes(tam.un) ? 'kg' : 'L';
+      medida = mil ? (tam.un === 'g' ? 'kg' : 'L') : tam.un;
       nome = semMarca;
+    } else if (qtd == null || qtd === 1 && medida === 'un') {
+      qtd = tam.n; medida = tam.un; nome = semMarca;
+      fechado = qtd !== 1 || medida === 'g' || medida === 'ml';
     } else {
       const rotulo = `${formatarNumero(tam.n)} ${tam.un}`;
       nome = nome.includes('\u0001') ? nome.replace('\u0001', rotulo).replace(/\s+/g, ' ') : semMarca && `${semMarca} ${rotulo}`;
@@ -168,8 +173,8 @@ function interpretarItem(s, { modo, aprendidas }) {
     if (qtd && !Number.isInteger(qtd) && medida === 'un') medida = 'kg';
   }
   if (!(qtd > 0)) qtd = 1;
-  if (ehTotal && valor != null) valor /= qtd;
-  return { produto: nome, qtd, medida, valor, categoria, qtdDita };
+  if (ehTotal && valor != null && !fechado) valor /= qtd;
+  return { produto: nome, qtd, medida, valor, categoria, qtdDita, fechado };
 }
 
 function limparFim(t) {

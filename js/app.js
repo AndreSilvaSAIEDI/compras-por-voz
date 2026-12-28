@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const MEDIDAS = ['un', 'kg', 'L', 'pct', 'cx', 'dz', 'lata', 'garrafa', 'bandeja', 'maço', 'fardo', 'pote', 'saco', 'g', 'ml'];
 const real = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const dinheiro = c => real.format(Math.round(c) / 100);
-const totalDe = i => i.valor == null ? 0 : Math.round(i.qtd * i.valor);
+const totalDe = i => i.valor == null ? 0 : Math.round(i.fechado ? i.valor : i.qtd * i.valor);
 const somar = itens => itens.reduce((s, i) => s + totalDe(i), 0);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const lerNumero = t => {
@@ -18,6 +18,8 @@ const lerNumero = t => {
 
 // A lista é só um lembrete: nunca guarda preço.
 const semValores = d => { d.lista.forEach(i => { i.valor = null; }); return d; };
+const ICONES = { 'Hortifruti': '🥬', 'Açougue': '🥩', 'Frios e laticínios': '🧀', 'Padaria': '🥖', 'Mercearia': '🍚', 'Congelados': '🧊',
+  'Bebidas': '🥤', 'Limpeza': '🧽', 'Higiene': '🧴', 'Pet': '🐾', 'Outros': '🛒' };
 let dados = semValores(carregar());
 let aba = dados.carrinho.length ? 'carrinho' : 'lista';
 
@@ -65,7 +67,7 @@ function linha(item, qual) {
   const dadosItem = el('button', { type: 'button', className: 'dados', onclick: () => editar(item, qual) },
     el('span', { className: 'c-produto' }, item.produto), c('c-qtd', formatarNumero(item.qtd)), c('c-medida', item.medida),
     ...(qual === 'lista' ? [] : [c('c-valor', semPreco ? '—' : dinheiro(item.valor)), c('c-total', semPreco ? 'Sem preço' : dinheiro(totalDe(item)))]));
-  if (qual === 'carrinho') return el('div', { className: `linha${semPreco ? ' sem-valor sem-preco' : ''}` }, dadosItem);
+  if (qual === 'carrinho') return el('div', { className: `linha${semPreco ? ' sem-valor sem-preco' : ''}${item.fechado ? ' fechado' : ''}` }, dadosItem);
   const feito = naLista(item);
   return el('div', { className: `linha${feito ? ' feito' : ''}` },
     el('button', { type: 'button', className: 'marca', role: 'checkbox', 'aria-checked': String(feito),
@@ -76,47 +78,51 @@ function grupos(itens, qual) {
   return CATEGORIAS.filter(c => itens.some(i => i.categoria === c)).map(cat => {
     const doGrupo = itens.filter(i => i.categoria === cat), soma = somar(doGrupo);
     return el('section', { className: `categoria${qual === 'lista' ? ' com-marca' : ''}` },
-      el('header', {}, el('span', {}, cat), qual === 'carrinho' ? el('span', {}, dinheiro(soma)) : null),
+      el('header', {}, el('span', { className: 'icone', 'aria-hidden': 'true' }, ICONES[cat]), el('h3', {}, cat), el('span', { className: 'num' }, qual === 'carrinho' ? dinheiro(soma) : plural(doGrupo.length, 'item', 'itens'))),
       el('div', { className: 'colunas', 'aria-hidden': 'true' }, ...[['produto', 'Produto'], ['qtd', 'Qtd'], ['medida', 'Medida'], ...(qual === 'lista' ? [] : [['valor', 'Valor'], ['total', 'Valor total']])]
         .map(([k, t]) => el('span', { className: `c-${k}` }, t))),
       ...doGrupo.map(i => linha(i, qual)));
   });
 }
-const vazio = (titulo, texto) => el('div', { className: 'vazio' }, el('b', {}, titulo), texto);
+const vazio = (icone, titulo, texto) => el('div', { className: 'vazio' }, el('span', { className: 'vazio-icone', 'aria-hidden': 'true' }, icone), el('b', {}, titulo), el('p', {}, texto));
 
 function desenhar() {
   document.body.dataset.aba = aba;
   document.querySelectorAll('nav button').forEach(b => b.dataset.ir === aba ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#entrada').hidden = aba === 'historico';
-  $('#frase').placeholder = aba === 'lista' ? 'Ex.: arroz 5 kg' : 'Ex.: coca-cola 8,50';
-  $('#btn-incluir').replaceChildren('Incluir', el('span', { className: 'destino' }, aba === 'lista' ? ' na lista' : ' no carrinho'));
+  $('#frase').placeholder = aba === 'lista' ? 'Incluir na lista' : 'Incluir no carrinho';
+  $('#btn-incluir').setAttribute('aria-label', $('#frase').placeholder);
+  botaoEntrada();
 
   const total = somar(dados.carrinho), sem = dados.carrinho.filter(i => i.valor == null).length;
   $('#total').textContent = dinheiro(total);
   $('#resumo').textContent = plural(dados.carrinho.length, 'item', 'itens') + (sem ? `, ${sem} sem preço` : '');
   const L = dados.limite, uso = L ? total / L : 0;
-  $('.etiqueta').classList.toggle('estourou', uso > 1);
+  $('.hero').classList.toggle('estourou', uso > 1);
   $('#rotulo-total').textContent = !L ? 'Total do carrinho' : uso > 1 ? `Passou ${dinheiro(total - L)} do limite` : uso >= 0.8 ? `Atenção: restam ${dinheiro(L - total)}` : `Restam ${dinheiro(L - total)}`;
   $('#btn-limite').textContent = L ? `Limite ${dinheiro(L)}` : 'Definir limite';
   $('#barra').hidden = !L;
   $('#barra i').style.width = `${Math.min(100, uso * 100)}%`;
 
   const faltam = dados.lista.filter(i => !naLista(i)).length;
+  const L2 = dados.lista.length;
+  $('#progresso').hidden = !L2;
+  $('#progresso i').style.width = `${L2 ? (L2 - faltam) / L2 * 100 : 0}%`;
   $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo no carrinho'}` : '';
   $('#itens-lista').replaceChildren(...(dados.lista.length ? grupos(dados.lista, 'lista')
-    : [vazio('Sua lista está vazia', 'Toque no microfone e fale o que precisa comprar, por exemplo: “2 quilos de tomate”.')]));
+    : [vazio('📝', 'O que está faltando em casa?', 'Toque no microfone e fale, por exemplo: “2 quilos de tomate”.')]));
   $('#itens-carrinho').replaceChildren(...(dados.carrinho.length ? grupos(dados.carrinho, 'carrinho')
-    : [vazio('Seu carrinho está vazio', 'Pegou um produto? Toque no microfone e fale: “refrigerante coca-cola 8,50”.')]));
+    : [vazio('🛒', 'Seu carrinho está vazio', 'Pegou um produto? Toque no microfone e fale: “refrigerante coca-cola 8,50”.')]));
   $('#btn-finalizar').hidden = !dados.carrinho.length;
   $('#itens-historico').replaceChildren(...(dados.historico.length ? dados.historico.map(compra)
-    : [vazio('Nenhuma compra finalizada', 'Quando você finalizar uma compra, ela aparece aqui com data e total.')]));
+    : [vazio('🧾', 'Nenhuma compra finalizada', 'Quando você finalizar uma compra, ela aparece aqui com data e total.')]));
 }
 
 function compra(c) {
   const data = new Date(c.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   return el('details', { className: 'compra' },
     el('summary', {}, el('span', {}, `${data}, ${plural(c.itens.length, 'item', 'itens')}`), el('span', { className: 'num' }, dinheiro(somar(c.itens)))),
-    el('ul', {}, ...c.itens.map(i => el('li', {}, el('span', {}, `${i.produto}, ${formatarNumero(i.qtd)} ${i.medida}${i.valor == null ? '' : ` × ${dinheiro(i.valor)}`}`),
+    el('ul', {}, ...c.itens.map(i => el('li', {}, el('span', {}, `${i.produto}, ${formatarNumero(i.qtd)} ${i.medida}${i.valor == null || i.fechado ? '' : ` × ${dinheiro(i.valor)}`}`),
       el('span', { className: 'num' }, i.valor == null ? 'Sem preço' : dinheiro(totalDe(i)))))),
     el('div', { className: 'acoes' },
       el('button', { type: 'button', className: 'texto perigo', 'data-remover': '', onclick: () => alterar(() => { dados.historico = dados.historico.filter(x => x.id !== c.id); }, 'Compra excluída.') }, 'Excluir'),
@@ -128,11 +134,14 @@ function compra(c) {
 }
 
 /* ---------- comandos ---------- */
-const novoItem = r => ({ id: novoId(), produto: r.produto, qtd: r.qtd, medida: r.medida, valor: r.valor, categoria: r.categoria });
-const descrever = i => `${i.produto}: ${formatarNumero(i.qtd)} ${i.medida}${i.valor == null ? '' : ` × ${dinheiro(i.valor)} = ${dinheiro(totalDe(i))}`}`;
+const novoItem = r => ({ id: novoId(), produto: r.produto, qtd: r.qtd, medida: r.medida, valor: r.valor, categoria: r.categoria, fechado: !!r.fechado });
+// Na lista pode ficar "200 g"; no carrinho, o que é vendido a peso vira kg para multiplicar pelo preço.
+const aoCarrinho = i => (i.medida === 'g' || i.medida === 'ml') && !i.fechado
+  ? { ...i, qtd: i.qtd / 1000, medida: i.medida === 'g' ? 'kg' : 'L' } : i;
+const descrever = i => `${i.produto}: ${formatarNumero(i.qtd)} ${i.medida}${i.valor == null ? '' : i.fechado ? ` por ${dinheiro(i.valor)}` : ` × ${dinheiro(i.valor)} = ${dinheiro(totalDe(i))}`}`;
 
 function porNoCarrinho(item, daLista) {
-  const igual = dados.carrinho.find(c => normalizar(c.produto) === normalizar(item.produto) && c.medida === item.medida && c.valor === item.valor && c.valor != null);
+  const igual = !item.fechado && dados.carrinho.find(c => normalizar(c.produto) === normalizar(item.produto) && c.medida === item.medida && c.valor === item.valor && c.valor != null && !c.fechado);
   if (igual) igual.qtd = Math.round((igual.qtd + item.qtd) * 1000) / 1000; else dados.carrinho.push(item);
   if (daLista) daLista.noCarrinho = (igual || item).id;
 }
@@ -163,9 +172,11 @@ function executar(frases) {
     if (!alvo) { avisar(`Não achei “${r.produto}” ${modo === 'lista' ? 'na lista' : 'no carrinho'}.`); return false; }
     if (r.acao === 'remover') alterar(() => { dados[modo] = itens.filter(i => i !== alvo); }, `${alvo.produto} removido.`);
     else {
-      const muda = () => { if (r.valor != null) alvo.valor = r.valor; else { alvo.qtd = r.qtd; if (r.medida) alvo.medida = r.medida; } };
-      const depois = { ...alvo, ...(r.valor != null ? { valor: r.valor } : { qtd: r.qtd, medida: r.medida || alvo.medida }) };
-      alterar(muda, descrever(depois));
+      const novo = r.valor != null ? { valor: r.valor } : { qtd: r.qtd, medida: r.medida || alvo.medida };
+      // "mudar arroz para 2" quando o item é um pacote de 5 kg: são 2 pacotes.
+      if (alvo.fechado && r.qtd && !r.medida) Object.assign(novo, { produto: `${alvo.produto} ${formatarNumero(alvo.qtd)} ${alvo.medida}`, medida: 'un', fechado: false });
+      else if (r.medida && !['kg', 'L'].includes(r.medida)) novo.fechado = false;
+      alterar(() => Object.assign(alvo, novo), descrever({ ...alvo, ...novo }));
     }
     return true;
   }
@@ -174,7 +185,7 @@ function executar(frases) {
   if (modo === 'lista') { alterar(() => dados.lista.push(item), `${descrever(item)} na lista.`); return true; }
   const daLista = acharItem(item.produto, dados.lista.filter(i => !naLista(i)), { mesmaCategoria: item.categoria });
   if (daLista && item.valor == null) {
-    if (!r.qtdDita) { item.qtd = daLista.qtd; item.medida = daLista.medida; }
+    if (!r.qtdDita) { const l = aoCarrinho(daLista); item.qtd = l.qtd; item.medida = l.medida; item.fechado = !!l.fechado; }
   }
   alterar(() => porNoCarrinho(item, daLista), item.valor == null ? `${item.produto} sem preço. Fale só o valor para completar.` : `${descrever(item)}${daLista ? ' (estava na lista)' : ''}`);
   return true;
@@ -194,16 +205,31 @@ f.medida.append(...MEDIDAS.map(m => new Option(m, m)));
 f.categoria.append(...CATEGORIAS.map(c => new Option(c, c)));
 function lerForm() {
   const qtd = lerNumero(f.qtd.value), v = f.valor.value.trim(), valor = v ? lerNumero(v) * 100 : null;
-  return { produto: f.produto.value.trim(), qtd, medida: f.medida.value, valor, categoria: f.categoria.value };
+  const medida = f.medida.value;
+  const fechado = ['g', 'ml'].includes(medida) || ['kg', 'L'].includes(medida) && f.fechado.value === 'sim';
+  return { produto: f.produto.value.trim(), qtd, medida, valor, categoria: f.categoria.value, fechado };
 }
-f.oninput = () => { const n = lerForm(); f.querySelector('strong').textContent = n.qtd > 0 && n.valor != null && !isNaN(n.valor) ? dinheiro(totalDe(n)) : '—'; };
-function editar(item, qual) {
+let editando = 'carrinho';
+f.oninput = () => {
+  const n = lerForm(), escolhe = editando !== 'lista' && ['kg', 'L'].includes(n.medida);
+  f.querySelector('.escolha').hidden = !escolhe;
+  f.querySelector('.por-medida').textContent = `De cada ${n.medida}`;
+  f.querySelector('strong').textContent = n.qtd > 0 && n.valor != null && !isNaN(n.valor) ? dinheiro(totalDe(n)) : '—';
+};
+f.querySelectorAll('[data-passo]').forEach(b => b.onclick = () => {
+  const passo = { kg: f.fechado.value === 'sim' ? 1 : 0.1, L: 0.5, g: 50, ml: 50 }[f.medida.value] || 1;
+  const n = (lerNumero(f.qtd.value) || 0) + b.dataset.passo * passo;
+  if (n > 0.0001) { f.qtd.value = formatarNumero(n); f.oninput(); }
+});
+function editar(original, qual) {
+  editando = qual;
+  const item = qual === 'marcar' ? aoCarrinho(original) : original;
   $('#dlg-titulo').textContent = qual === 'marcar' ? 'Colocar no carrinho' : 'Editar item';
   f.querySelector('.principal').textContent = qual === 'marcar' ? 'Colocar' : 'Salvar';
   f.querySelector('[data-remover]').hidden = qual === 'marcar';
   f.valor.parentElement.hidden = f.querySelector('.dlg-total').hidden = qual === 'lista';
   f.querySelector('.erro').textContent = '';
-  f.produto.value = item.produto; f.qtd.value = formatarNumero(item.qtd); f.medida.value = item.medida; f.categoria.value = item.categoria;
+  f.produto.value = item.produto; f.qtd.value = formatarNumero(item.qtd); f.medida.value = item.medida; f.categoria.value = item.categoria; f.fechado.value = item.fechado ? 'sim' : 'nao';
   f.valor.value = item.valor == null ? '' : (item.valor / 100).toFixed(2).replace('.', ',');
   const valorOriginal = f.valor.value;
   f.oninput();
@@ -218,10 +244,12 @@ function editar(item, qual) {
     f.querySelector('.erro').textContent = erro;
     if (erro) return;
     if (f.valor.value === valorOriginal) n.valor = item.valor; // mantém frações de centavo de "3 por total 10"
+    if (qual === 'lista' && n.qtd === item.qtd && n.medida === item.medida) n.fechado = !!item.fechado;
+    else if (qual === 'lista') n.fechado = ['g', 'ml'].includes(n.medida) && !['Hortifruti', 'Açougue', 'Frios e laticínios'].includes(n.categoria);
     dlg.close();
     alterar(() => {
       if (n.categoria !== categoriaDe(n.produto, dados.aprendidas)) dados.aprendidas[normalizar(n.produto)] = n.categoria;
-      if (qual === 'marcar') porNoCarrinho({ id: novoId(), ...n }, item); else Object.assign(item, n);
+      if (qual === 'marcar') porNoCarrinho({ id: novoId(), ...n }, original); else Object.assign(item, n);
     }, qual === 'marcar' ? `${descrever(n)}` : 'Item salvo.');
   };
   dlg.showModal();
@@ -289,26 +317,50 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => { aba = b
 $('#entrada').onsubmit = e => {
   e.preventDefault();
   const t = $('#frase').value.trim();
-  if (t && executar([t])) $('#frase').value = '';
+  if (t && executar([t])) { $('#frase').value = ''; botaoEntrada(); }
 };
+// Campo vazio: microfone. Com texto: botão de incluir.
+function botaoEntrada() {
+  const texto = $('#frase').value.trim() !== '';
+  $('#btn-incluir').hidden = !texto; $('#mic').hidden = texto;
+}
+$('#frase').oninput = botaoEntrada;
+const painel = $('#ouvindo');
 const mic = $('#mic');
 if (temVoz) {
   const voz = criarVoz({
     aoMudar: on => {
       mic.setAttribute('aria-pressed', String(on));
-      if (on) { $('#frase').value = ''; $('#frase').placeholder = 'Ouvindo…'; $('#aviso').hidden = true; }
-      else $('#frase').placeholder = aba === 'lista' ? 'Ex.: arroz 5 kg' : 'Ex.: coca-cola 8,50';
+      painel.hidden = !on;
+      if (on) {
+        $('#aviso').hidden = true;
+        $('#ouvido').textContent = aba === 'lista' ? '“2 quilos de tomate”' : '“coca-cola oito e cinquenta”';
+        $('#ouvido').className = 'exemplo';
+        $('#ouvindo h2').textContent = aba === 'lista' ? 'Fale o que falta comprar' : 'Fale o produto e o preço';
+        $('#parar').focus();
+      } else mic.focus({ preventScroll: true });
     },
-    aoParcial: t => { $('#frase').value = t; },
-    aoFinal: frases => { $('#frase').value = executar(frases) ? '' : frases[0]; },
-    aoErro: m => { $('#frase').value = ''; avisar(m); },
+    aoParcial: t => { $('#ouvido').textContent = t; $('#ouvido').className = ''; },
+    aoFinal: frases => { $('#frase').value = executar(frases) ? '' : frases[0]; botaoEntrada(); },
+    aoErro: avisar,
   });
-  mic.onclick = () => voz.alternar();
+  mic.onclick = $('#parar').onclick = () => voz.alternar();
 } else mic.onclick = () => { $('#frase').focus(); avisar('Este navegador não reconhece voz. Use o microfone do teclado ou digite.'); };
 
 // Outra aba aberta do app: mostra sempre os dados mais recentes.
 addEventListener('storage', e => { if (e.key === 'compras-por-voz') { dados = semValores(carregar()); anterior = null; desenhar(); } });
 
 desenhar();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Atualização automática: baixou versão nova, recarrega sozinho (nunca no meio de uma fala ou edição).
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  const jaTinha = !!sw.controller;
+  let recarregar = false;
+  const tentar = () => { if (recarregar && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (jaTinha) { recarregar = true; tentar(); } });
+  setInterval(tentar, 3000);
+  sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 navigator.storage?.persist?.();

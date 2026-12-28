@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Compras por voz</title>
 <meta name="description" content="Lista de compras e total do carrinho por voz">
-<meta name="theme-color" content="#ffd21f">
+<meta name="theme-color" content="#0c3b2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Compras">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,32 +14,30 @@
 <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body data-aba="lista">
-<header class="etiqueta">
-  <div class="etiqueta-total">
-    <span id="rotulo-total">Total do carrinho</span>
-    <output id="total" aria-live="polite">R$ 0,00</output>
-  </div>
-  <div class="etiqueta-lado">
-    <span id="resumo"></span>
-    <button type="button" id="btn-limite" class="texto">Definir limite</button>
-  </div>
-  <div class="barra" id="barra" hidden><i></i></div>
-</header>
-
 <main>
   <section id="tela-lista" aria-labelledby="t-lista">
-    <div class="titulo"><h2 id="t-lista">Lista</h2><span id="info-lista"></span></div>
+    <div class="topo"><h1 id="t-lista">Lista</h1><span id="info-lista"></span></div>
+    <div class="barra" id="progresso" hidden><i></i></div>
     <div id="itens-lista"></div>
   </section>
   <section id="tela-carrinho" aria-labelledby="t-carrinho">
-    <div class="titulo"><h2 id="t-carrinho">Carrinho</h2><button type="button" id="btn-finalizar" class="secundario">Finalizar compra</button></div>
+    <div class="hero">
+      <div class="hero-linha"><h1 id="t-carrinho">Carrinho</h1><span id="resumo"></span></div>
+      <output id="total" aria-live="polite">R$ 0,00</output>
+      <span id="rotulo-total">Total do carrinho</span>
+      <div class="barra" id="barra" hidden><i></i></div>
+    </div>
+    <div class="hero-acoes">
+      <button type="button" id="btn-limite">Definir limite</button>
+      <button type="button" id="btn-finalizar">Finalizar compra</button>
+    </div>
     <div id="itens-carrinho"></div>
   </section>
   <section id="tela-historico" aria-labelledby="t-historico">
-    <div class="titulo"><h2 id="t-historico">Histórico</h2></div>
+    <div class="topo"><h1 id="t-historico">Histórico</h1></div>
     <div id="itens-historico"></div>
     <div class="backup">
-      <h3>Backup</h3>
+      <h2>Backup</h2>
       <p>Seus dados ficam só neste aparelho. Salve um arquivo para guardar ou levar para outro.</p>
       <button type="button" id="btn-exportar" class="secundario">Salvar backup</button>
       <button type="button" id="btn-importar" class="secundario">Restaurar backup</button>
@@ -49,30 +47,43 @@
 </main>
 
 <footer>
-  <div id="aviso" role="status" hidden><span></span><button type="button" class="texto"></button></div>
+  <div id="aviso" role="status" hidden><span></span><button type="button"></button></div>
   <form id="entrada" autocomplete="off">
-    <input id="frase" type="text" enterkeyhint="done" aria-label="Digite o item" placeholder="Ex.: arroz 5 kg">
-    <button type="submit" class="secundario" id="btn-incluir">Incluir</button>
-    <button type="button" id="mic" aria-pressed="false" aria-label="Falar item">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
-    </button>
+    <input id="frase" type="text" enterkeyhint="done" aria-label="Digite o item">
+    <button type="submit" id="btn-incluir" class="redondo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" id="mic" class="redondo" aria-pressed="false" aria-label="Falar item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" class="cheio"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
   </form>
   <nav aria-label="Telas">
-    <button type="button" data-ir="lista">Lista</button>
-    <button type="button" data-ir="carrinho">Carrinho</button>
-    <button type="button" data-ir="historico">Histórico</button>
+    <button type="button" data-ir="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Lista</span></button>
+    <button type="button" data-ir="carrinho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 4H5l2.3 11h10.4L20 7.5H5.8"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg><span>Carrinho</span></button>
+    <button type="button" data-ir="historico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span>Histórico</span></button>
   </nav>
 </footer>
+
+<div id="ouvindo" role="dialog" aria-modal="true" aria-labelledby="t-ouvindo" hidden>
+  <div class="folha">
+    <h2 id="t-ouvindo"></h2>
+    <p id="ouvido" aria-live="polite"></p>
+    <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <button type="button" id="parar">Parar</button>
+  </div>
+</div>
 
 <dialog id="dlg-item" aria-labelledby="dlg-titulo">
   <form method="dialog">
     <h2 id="dlg-titulo">Editar item</h2>
     <label>Produto<input name="produto" required maxlength="80"></label>
-    <div class="trio">
-      <label>Qtd<input name="qtd" inputmode="decimal" required></label>
+    <div class="dupla">
+      <div class="campo"><label for="qtd">Qtd</label>
+        <div class="passos"><button type="button" data-passo="-1" aria-label="Diminuir">−</button><input id="qtd" name="qtd" inputmode="decimal" required><button type="button" data-passo="1" aria-label="Aumentar">+</button></div>
+      </div>
       <label>Medida<select name="medida"></select></label>
-      <label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>
     </div>
+    <label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>
+    <fieldset class="escolha"><legend>Esse valor é</legend>
+      <label><input type="radio" name="fechado" value="nao" checked><span class="por-medida"></span></label>
+      <label><input type="radio" name="fechado" value="sim"><span>Do pacote todo</span></label>
+    </fieldset>
     <label>Categoria<select name="categoria"></select></label>
     <p class="dlg-total">Valor total <strong></strong></p>
     <p class="erro" role="alert"></p>

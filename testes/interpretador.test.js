@@ -28,12 +28,17 @@ const CARRINHO = [
   ['meio quilo de carne moída 39,90', 'Carne moída', 0.5, 'kg', 3990, 1995, 'Açougue'],
   ['1 quilo e meio de tomate 8 reais', 'Tomate', 1.5, 'kg', 800, 1200, 'Hortifruti'],
   ['200 gramas de presunto 49,90 o quilo', 'Presunto', 0.2, 'kg', 4990, 998, 'Frios e laticínios'],
-  ['arroz 5 quilos 28,90', 'Arroz 5 kg', 1, 'un', 2890, 2890, 'Mercearia'],
-  ['5 quilos de arroz 28,90', 'Arroz 5 kg', 1, 'un', 2890, 2890, 'Mercearia'],
+  ['1 kg de arroz 6,50', 'Arroz', 1, 'kg', 650, 650, 'Mercearia'],
+  ['um quilo de arroz seis e cinquenta', 'Arroz', 1, 'kg', 650, 650, 'Mercearia'],
+  ['arroz 1 kg 6,50', 'Arroz', 1, 'kg', 650, 650, 'Mercearia'],
+  ['5 quilos de arroz 6 reais o quilo', 'Arroz', 5, 'kg', 600, 3000, 'Mercearia'],
+  ['arroz 5 quilos total 28,90', 'Arroz', 5, 'kg', 2890, 2890, 'Mercearia'],
+  ['arroz 5 quilos 28,90', 'Arroz', 5, 'kg', 2890, 2890, 'Mercearia'],
+  ['5 quilos de arroz 28,90', 'Arroz', 5, 'kg', 2890, 2890, 'Mercearia'],
   ['2 arroz tio joão 5kg 28,90', 'Arroz tio joão 5 kg', 2, 'un', 2890, 5780, 'Mercearia'],
   ['2 pacotes de arroz de 5 quilos vinte e oito e noventa', 'Arroz 5 kg', 2, 'pct', 2890, 5780, 'Mercearia'],
-  ['café 3 corações 500 gramas 18,90', 'Café 3 corações 500 g', 1, 'un', 1890, 1890, 'Mercearia'],
-  ['coca-cola 2 litros 10,99', 'Coca-cola 2 L', 1, 'un', 1099, 1099, 'Bebidas'],
+  ['café 3 corações 500 gramas 18,90', 'Café 3 corações', 500, 'g', 1890, 1890, 'Mercearia'],
+  ['coca-cola 2 litros 10,99', 'Coca-cola', 2, 'L', 1099, 1099, 'Bebidas'],
   ['2 coca-cola, total 17 reais', 'Coca-cola', 2, 'un', 850, 1700, 'Bebidas'],
   ['2 coca-cola 17 reais no total', 'Coca-cola', 2, 'un', 850, 1700, 'Bebidas'],
   ['3 sabonetes total 10 reais', 'Sabonetes', 3, 'un', 1000 / 3, 1000, 'Higiene'],
@@ -48,7 +53,7 @@ const CARRINHO = [
 for (const [frase, produto, qtd, medida, valor, total, cat] of CARRINHO) test(`carrinho: ${frase}`, () => {
   const r = interpretar(frase);
   assert.equal(r.acao, 'adicionar');
-  assert.deepEqual([r.produto, r.qtd, r.medida, r.valor, Math.round(r.qtd * r.valor), r.categoria], [produto, qtd, medida, valor, total, cat]);
+  assert.deepEqual([r.produto, r.qtd, r.medida, r.valor, r.fechado ? r.valor : Math.round(r.qtd * r.valor), r.categoria], [produto, qtd, medida, valor, total, cat]);
 });
 
 test('sem preço fica com valor nulo', () => {
@@ -60,6 +65,10 @@ test('na lista, número solto é quantidade', () => {
   const l = f => { const r = interpretar(f, { modo: 'lista' }); return [r.produto, r.qtd, r.medida, r.valor]; };
   assert.deepEqual(l('leite 3'), ['Leite', 3, 'un', null]);
   assert.deepEqual(l('2 quilos de tomate'), ['Tomate', 2, 'kg', null]);
+  assert.deepEqual(l('1 kg de arroz'), ['Arroz', 1, 'kg', null]);
+  assert.deepEqual(l('um quilo de arroz'), ['Arroz', 1, 'kg', null]);
+  assert.deepEqual(l('200 gramas de presunto'), ['Presunto', 200, 'g', null]);
+  assert.deepEqual(l('2 litros de leite'), ['Leite', 2, 'L', null]);
   assert.deepEqual(l('arroz'), ['Arroz', 1, 'un', null]);
   assert.deepEqual(l('detergente 2,49'), ['Detergente', 1, 'un', 249]);
 });
