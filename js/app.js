@@ -18,8 +18,15 @@ const lerNumero = t => {
   return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
 };
 
-// A lista é só um lembrete: nunca guarda preço.
-const semValores = d => { d.lista.forEach(i => { i.valor = null; }); return d; };
+// A lista é só um checklist: não guarda preço nem depende do carrinho.
+const semValores = d => {
+  d.lista.forEach(i => {
+    i.valor = null;
+    // Versões antigas ligavam o item da lista ao do carrinho.
+    if ('noCarrinho' in i) { i.feito ??= d.carrinho.some(c => c.id === i.noCarrinho); delete i.noCarrinho; }
+  });
+  return d;
+};
 const ICONES = { 'Hortifruti': '🥬', 'Açougue': '🥩', 'Frios e laticínios': '🧀', 'Padaria': '🥖', 'Mercearia': '🍚', 'Congelados': '🧊',
   'Bebidas': '🥤', 'Limpeza': '🧽', 'Higiene': '🧴', 'Pet': '🐾', 'Outros': '🛒' };
 let dados = semValores(carregar());
@@ -65,8 +72,6 @@ function avisar(texto, botao, acao) {
 }
 
 /* ---------- desenho ---------- */
-const naLista = i => dados.carrinho.some(c => c.id === i.noCarrinho);
-
 const LIXEIRA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.3 11v5M13.7 11v5"/></svg>';
 const remover = (item, qual) => alterar(() => { dados[qual] = dados[qual].filter(i => i.id !== item.id); }, `${item.produto} removido.`);
 
@@ -78,10 +83,10 @@ function linha(item, qual) {
     el('span', { className: 'c-produto' }, item.produto), c('c-qtd', formatarNumero(item.qtd)), c('c-medida', item.medida),
     ...(qual === 'lista' ? [] : [c('c-valor', semPreco ? '—' : dinheiro(item.valor)), c('c-total', semPreco ? 'Sem preço' : dinheiro(totalDe(item)))]));
   if (qual === 'carrinho') return el('div', { className: `linha${semPreco ? ' sem-valor sem-preco' : ''}${item.fechado ? ' fechado' : ''}` }, dadosItem, lixeira);
-  const feito = naLista(item);
+  const feito = !!item.feito;
   return el('div', { className: `linha${feito ? ' feito' : ''}` },
     el('button', { type: 'button', className: 'marca', role: 'checkbox', 'aria-checked': String(feito),
-      'aria-label': `${item.produto} no carrinho`, onclick: () => marcar(item) }), dadosItem, lixeira);
+      'aria-label': item.produto, onclick: () => marcar(item) }), dadosItem, lixeira);
 }
 
 function grupos(itens, qual) {
@@ -114,11 +119,11 @@ function desenhar() {
   $('#barra').hidden = !L;
   $('#barra i').style.width = `${Math.min(100, uso * 100)}%`;
 
-  const faltam = dados.lista.filter(i => !naLista(i)).length;
+  const faltam = dados.lista.filter(i => !i.feito).length;
   const L2 = dados.lista.length;
   $('#progresso').hidden = !L2;
   $('#progresso i').style.width = `${L2 ? (L2 - faltam) / L2 * 100 : 0}%`;
-  $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo no carrinho'}` : '';
+  $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo marcado'}` : '';
   $('#itens-lista').replaceChildren(...(dados.lista.length ? grupos(dados.lista, 'lista')
     : [vazio('📝', 'O que está faltando em casa?', 'Toque no microfone e fale, por exemplo: “2 quilos de tomate”.')]));
   $('#itens-carrinho').replaceChildren(...(dados.carrinho.length ? grupos(dados.carrinho, 'carrinho')
@@ -139,21 +144,17 @@ function compra(c) {
       el('button', { type: 'button', className: 'secundario', onclick: () => {
         const novos = c.itens.filter(i => !dados.lista.some(l => normalizar(l.produto) === normalizar(i.produto)));
         aba = 'lista';
-        alterar(() => novos.forEach(i => dados.lista.push({ ...i, id: novoId(), valor: null, noCarrinho: null })), `${plural(novos.length, 'item incluído', 'itens incluídos')} na lista.`);
+        alterar(() => novos.forEach(i => dados.lista.push({ ...i, id: novoId(), valor: null, feito: false })), `${plural(novos.length, 'item incluído', 'itens incluídos')} na lista.`);
       } }, 'Usar como lista')));
 }
 
 /* ---------- comandos ---------- */
 const novoItem = r => ({ id: novoId(), produto: r.produto, qtd: r.qtd, medida: r.medida, valor: r.valor, categoria: r.categoria, fechado: !!r.fechado });
-// Na lista pode ficar "200 g"; no carrinho, o que é vendido a peso vira kg para multiplicar pelo preço.
-const aoCarrinho = i => (i.medida === 'g' || i.medida === 'ml') && !i.fechado
-  ? { ...i, qtd: i.qtd / 1000, medida: i.medida === 'g' ? 'kg' : 'L' } : i;
 const descrever = i => `${i.produto}: ${formatarNumero(i.qtd)} ${i.medida}${i.valor == null ? '' : i.fechado ? ` por ${dinheiro(i.valor)}` : ` × ${dinheiro(i.valor)} = ${dinheiro(totalDe(i))}`}`;
 
-function porNoCarrinho(item, daLista) {
+function porNoCarrinho(item) {
   const igual = !item.fechado && dados.carrinho.find(c => normalizar(c.produto) === normalizar(item.produto) && c.medida === item.medida && c.valor === item.valor && c.valor != null && !c.fechado);
   if (igual) igual.qtd = Math.round((igual.qtd + item.qtd) * 1000) / 1000; else dados.carrinho.push(item);
-  if (daLista) daLista.noCarrinho = (igual || item).id;
 }
 
 function executar(frases) {
@@ -193,18 +194,17 @@ function executar(frases) {
 
   const item = novoItem(r);
   if (modo === 'lista') { alterar(() => dados.lista.push(item), `${descrever(item)} na lista.`); return true; }
-  const daLista = acharItem(item.produto, dados.lista.filter(i => !naLista(i)), { mesmaCategoria: item.categoria });
-  if (daLista && item.valor == null) {
-    if (!r.qtdDita) { const l = aoCarrinho(daLista); item.qtd = l.qtd; item.medida = l.medida; item.fechado = !!l.fechado; }
-  }
-  alterar(() => porNoCarrinho(item, daLista), item.valor == null ? `${item.produto} sem preço. Fale só o valor para completar.` : `${descrever(item)}${daLista ? ' (estava na lista)' : ''}`);
+  alterar(() => porNoCarrinho(item), item.valor == null ? `${item.produto} sem preço. Fale só o valor para completar.` : descrever(item));
   return true;
 }
 
+// O check só risca o item; não mexe no carrinho.
 function marcar(item) {
-  if (naLista(item)) {
-    alterar(() => { dados.carrinho = dados.carrinho.filter(c => c.id !== item.noCarrinho); item.noCarrinho = null; }, `${item.produto} saiu do carrinho.`);
-  } else editar(item, 'marcar');
+  anterior = JSON.stringify(dados);
+  item.feito = !item.feito;
+  const ok = gravar();
+  desenhar();
+  if (ok) $('#aviso').hidden = true; else avisar('Sem espaço para salvar neste aparelho. Faça um backup em Histórico.');
 }
 
 /* ---------- janelas ---------- */
@@ -231,12 +231,8 @@ f.querySelectorAll('[data-passo]').forEach(b => b.onclick = () => {
   const n = (lerNumero(f.qtd.value) || 0) + b.dataset.passo * passo;
   if (n > 0.0001) { f.qtd.value = formatarNumero(n); f.oninput(); }
 });
-function editar(original, qual) {
+function editar(item, qual) {
   editando = qual;
-  const item = qual === 'marcar' ? aoCarrinho(original) : original;
-  $('#dlg-titulo').textContent = qual === 'marcar' ? 'Colocar no carrinho' : 'Editar item';
-  f.querySelector('.principal').textContent = qual === 'marcar' ? 'Colocar' : 'Salvar';
-  f.querySelector('[data-remover]').hidden = qual === 'marcar';
   f.valor.parentElement.hidden = f.querySelector('.dlg-total').hidden = qual === 'lista';
   f.querySelector('.erro').textContent = '';
   f.produto.value = item.produto; f.qtd.value = formatarNumero(item.qtd); f.medida.value = item.medida; f.categoria.value = item.categoria; f.fechado.value = item.fechado ? 'sim' : 'nao';
@@ -259,8 +255,8 @@ function editar(original, qual) {
     dlg.close();
     alterar(() => {
       if (n.categoria !== categoriaDe(n.produto, dados.aprendidas)) dados.aprendidas[normalizar(n.produto)] = n.categoria;
-      if (qual === 'marcar') porNoCarrinho({ id: novoId(), ...n }, original); else Object.assign(item, n);
-    }, qual === 'marcar' ? `${descrever(n)}` : 'Item salvo.');
+      Object.assign(item, n);
+    }, 'Item salvo.');
   };
   dlg.showModal();
   if (qual !== 'lista' && item.valor == null) f.valor.focus();
@@ -290,16 +286,14 @@ function confirmar(titulo, texto, botao, acao) {
   d.showModal();
 }
 $('#btn-finalizar').onclick = () => {
-  const sem = dados.carrinho.filter(i => i.valor == null).length, faltam = dados.lista.filter(i => !naLista(i)).length;
+  const sem = dados.carrinho.filter(i => i.valor == null).length;
   confirmar(`Finalizar em ${dinheiro(somar(dados.carrinho))}?`,
     [sem && `${plural(sem, 'item está', 'itens estão')} sem preço e não ${sem === 1 ? 'entrou' : 'entraram'} no total.`,
-      'A compra vai para o Histórico e o carrinho fica vazio.',
-      faltam && `${plural(faltam, 'item não comprado continua', 'itens não comprados continuam')} na lista.`].filter(Boolean).join(' '),
+      'A compra vai para o Histórico e o carrinho fica vazio. A lista não muda.'].filter(Boolean).join(' '),
     'Finalizar', () => {
       aba = 'historico';
       alterar(() => {
         dados.historico.unshift({ id: novoId(), data: new Date().toISOString(), itens: dados.carrinho });
-        dados.lista = dados.lista.filter(i => !naLista(i));
         dados.carrinho = [];
       }, 'Compra finalizada.');
     });
