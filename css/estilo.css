@@ -114,6 +114,11 @@ main > section { display: none; min-width: 0; }
 .compra ul { list-style: none; padding: 0 18px; }
 .compra li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--linha); font-size: 15px; }
 .compra .acoes { padding: 12px; }
+.nuvem { background: var(--papel); box-shadow: var(--sombra); border-radius: 20px; padding: 18px; margin-bottom: 20px; }
+.nuvem p { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
+.nuvem p:empty { display: none; }
+#btn-conta { margin-top: 14px; background: var(--campo); }
+.nuvem[data-situacao=fora] #btn-conta { width: 100%; background: var(--acao); color: var(--acao-tinta); }
 .backup { margin-top: 32px; }
 .backup p { color: var(--suave); margin: 4px 0 14px; max-width: 60ch; }
 .backup button { margin: 0 6px 8px 0; }

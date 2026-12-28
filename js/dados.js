@@ -16,7 +16,8 @@ export function validar(d) {
     const n = m && parseFloat(m[2].replace(',', '.'));
     if (n > 0) Object.assign(i, { produto: m[1], qtd: n, medida: m[3], fechado: n !== 1 || m[3] === 'g' || m[3] === 'ml' });
   });
-  return { versao: 2, lista: d.lista, carrinho: d.carrinho, historico: d.historico,
+  const mapa = m => m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+  return { versao: 2, apagados: mapa(d.apagados), ajustesEm: d.ajustesEm > 0 ? d.ajustesEm : 0, lista: d.lista, carrinho: d.carrinho, historico: d.historico,
     aprendidas: d.aprendidas && typeof d.aprendidas === 'object' ? d.aprendidas : {}, limite: d.limite > 0 ? d.limite : null };
 }
 export function carregar() {
@@ -27,3 +28,18 @@ export function carregar() {
   return vazio();
 }
 export const salvar = d => localStorage.setItem(CHAVE, JSON.stringify(d));
+
+// De quem são os dados deste aparelho. Ao entrar com outra conta, guarda os da anterior à parte para não misturar.
+// Devolve true se os dados do aparelho foram trocados.
+export function trocarDono(uid) {
+  const dono = localStorage.getItem(CHAVE + '-dono');
+  if (dono === uid) return false;
+  if (dono) {
+    const atual = localStorage.getItem(CHAVE);
+    if (atual) localStorage.setItem(`${CHAVE}-conta-${dono}`, atual);
+    const dele = localStorage.getItem(`${CHAVE}-conta-${uid}`);
+    if (dele) localStorage.setItem(CHAVE, dele); else localStorage.removeItem(CHAVE);
+  }
+  localStorage.setItem(CHAVE + '-dono', uid);
+  return Boolean(dono);
+}

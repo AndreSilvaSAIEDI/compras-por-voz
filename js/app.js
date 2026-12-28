@@ -1,6 +1,8 @@
 import { CATEGORIAS, categoriaDe, normalizar } from './categorias.js';
 import { interpretar, acharItem, formatarNumero } from './interpretador.js';
-import { carregar, salvar, validar, novoId } from './dados.js';
+import { carregar, salvar, validar, novoId, trocarDono } from './dados.js';
+import { carimbar, unir, iguais } from './uniao.js';
+import { criarNuvem } from './nuvem.js';
 import { criarVoz, temVoz } from './voz.js';
 
 const $ = s => document.querySelector(s);
@@ -31,8 +33,12 @@ function el(tag, props = {}, ...filhos) {
 }
 
 /* ---------- alterações, sempre com Desfazer ---------- */
-let anterior = null;
+let anterior = null, nuvem = null;
+let salvo = structuredClone(dados); // como estava na última gravação, para saber o que mudou
 function gravar() {
+  carimbar(salvo, dados);
+  salvo = structuredClone(dados);
+  nuvem?.mudou();
   try { salvar(dados); return true; } catch { return false; }
 }
 function alterar(mudanca, mensagem) {
@@ -312,6 +318,55 @@ $('#arquivo').onchange = async e => {
     () => alterar(() => { dados = semValores(lido); }, 'Backup restaurado.'));
 };
 
+/* ---------- nuvem ---------- */
+const btnConta = $('#btn-conta');
+function desenharNuvem(e) {
+  const hora = e.hora?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  $('#nuvem-texto').textContent = {
+    fora: 'Entre com sua conta Google para não perder nada se trocar ou formatar o celular.',
+    conectando: 'Conectando…', enviando: 'Salvando na nuvem…', salvo: `Salvo na nuvem às ${hora}.`,
+    semInternet: 'Sem internet. Suas compras estão neste aparelho e serão enviadas quando a conexão voltar.',
+    erro: 'Não consegui salvar na nuvem agora. Vou tentar de novo sozinho.',
+  }[e.situacao];
+  $('#nuvem-email').textContent = e.email || '';
+  $('.nuvem').dataset.situacao = e.situacao;
+  btnConta.textContent = e.situacao === 'fora' ? 'Entrar com Google' : 'Sair da conta';
+  btnConta.hidden = e.situacao === 'conectando' || e.situacao === 'semInternet' && !e.email;
+}
+nuvem = criarNuvem({
+  obter: () => dados,
+  podeAplicar: () => !document.querySelector('dialog[open]'),
+  aplicar: recebido => {
+    const novo = semValores(unir(dados, recebido));
+    if (iguais(novo, dados)) return;
+    dados = novo; salvo = structuredClone(dados);
+    anterior = null; // desfazer aqui apagaria o que veio do outro aparelho
+    $('#aviso button').hidden = true;
+    try { salvar(dados); } catch { avisar('Sem espaço para salvar neste aparelho.'); }
+    desenhar();
+  },
+  aoTrocarConta: uid => {
+    if (trocarDono(uid)) { dados = semValores(carregar()); salvo = structuredClone(dados); anterior = null; desenhar(); }
+  },
+  aoMudar: desenharNuvem,
+});
+desenharNuvem(nuvem.estado);
+btnConta.onclick = async () => {
+  if (nuvem.estado.situacao !== 'fora') {
+    confirmar('Sair da conta?', 'Suas compras continuam neste aparelho e na nuvem, mas o que você mudar depois não será enviado até entrar de novo.', 'Sair',
+      () => nuvem.sair().then(() => avisar('Você saiu da conta.'), () => avisar('Não consegui sair. Tente de novo.')));
+    return;
+  }
+  btnConta.disabled = true;
+  try { await nuvem.entrar(); avisar('Conta conectada. Salvando suas compras na nuvem.'); }
+  catch (e) {
+    avisar({ 'auth/popup-closed-by-user': 'Login cancelado.', 'auth/cancelled-popup-request': 'Login cancelado.',
+      'auth/popup-blocked': 'O navegador bloqueou a janela de login. Libere os pop-ups e tente de novo.' }[e.code]
+      || 'Não consegui entrar. Confira a internet e tente de novo.');
+    console.warn('Login:', e.code || e.message);
+  } finally { btnConta.disabled = false; }
+};
+
 /* ---------- tema ---------- */
 const TEMAS = {
   auto: ['Automático', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="cheio"/>'],
@@ -335,7 +390,10 @@ document.querySelectorAll('.tema').forEach(b => b.onclick = () => {
 aplicarTema(document.documentElement.dataset.tema);
 
 /* ---------- entrada ---------- */
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { aba = b.dataset.ir; desenhar(); scrollTo(0, 0); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  aba = b.dataset.ir; desenhar(); scrollTo(0, 0);
+  if (aba === 'historico' && nuvem.estado.situacao === 'fora') nuvem.preparar().catch(() => {});
+});
 $('#entrada').onsubmit = e => {
   e.preventDefault();
   const t = $('#frase').value.trim();
@@ -370,7 +428,7 @@ if (temVoz) {
 } else mic.onclick = () => { $('#frase').focus(); avisar('Este navegador não reconhece voz. Use o microfone do teclado ou digite.'); };
 
 // Outra aba aberta do app: mostra sempre os dados mais recentes.
-addEventListener('storage', e => { if (e.key === 'compras-por-voz') { dados = semValores(carregar()); anterior = null; desenhar(); } });
+addEventListener('storage', e => { if (e.key === 'compras-por-voz') { dados = semValores(carregar()); salvo = structuredClone(dados); anterior = null; desenhar(); } });
 
 desenhar();
 // Atualização automática: baixou versão nova, recarrega sozinho (nunca no meio de uma fala ou edição).

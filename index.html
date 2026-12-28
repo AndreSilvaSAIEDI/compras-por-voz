@@ -36,10 +36,16 @@
   </section>
   <section id="tela-historico" aria-labelledby="t-historico">
     <div class="topo"><h1 id="t-historico">Histórico</h1><button type="button" class="tema"></button></div>
+    <div class="nuvem">
+      <h2>Salvar na nuvem</h2>
+      <p id="nuvem-texto" role="status"></p>
+      <p id="nuvem-email"></p>
+      <button type="button" id="btn-conta"></button>
+    </div>
     <div id="itens-historico"></div>
     <div class="backup">
-      <h2>Backup</h2>
-      <p>Seus dados ficam só neste aparelho. Salve um arquivo para guardar ou levar para outro.</p>
+      <h2>Backup em arquivo</h2>
+      <p>Uma cópia extra das suas compras, para guardar onde quiser.</p>
       <button type="button" id="btn-exportar" class="secundario">Salvar backup</button>
       <button type="button" id="btn-importar" class="secundario">Restaurar backup</button>
       <input type="file" id="arquivo" accept="application/json,.json" hidden>
