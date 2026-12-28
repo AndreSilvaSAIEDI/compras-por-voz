@@ -67,17 +67,21 @@ function avisar(texto, botao, acao) {
 /* ---------- desenho ---------- */
 const naLista = i => dados.carrinho.some(c => c.id === i.noCarrinho);
 
+const LIXEIRA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.3 11v5M13.7 11v5"/></svg>';
+const remover = (item, qual) => alterar(() => { dados[qual] = dados[qual].filter(i => i.id !== item.id); }, `${item.produto} removido.`);
+
 function linha(item, qual) {
+  const lixeira = el('button', { type: 'button', className: 'lixeira', innerHTML: LIXEIRA, 'aria-label': `Remover ${item.produto} ${qual === 'lista' ? 'da lista' : 'do carrinho'}`, onclick: () => remover(item, qual) });
   const semPreco = item.valor == null;
   const c = (classe, texto) => el('span', { className: `${classe} num` }, texto);
   const dadosItem = el('button', { type: 'button', className: 'dados', onclick: () => editar(item, qual) },
     el('span', { className: 'c-produto' }, item.produto), c('c-qtd', formatarNumero(item.qtd)), c('c-medida', item.medida),
     ...(qual === 'lista' ? [] : [c('c-valor', semPreco ? '—' : dinheiro(item.valor)), c('c-total', semPreco ? 'Sem preço' : dinheiro(totalDe(item)))]));
-  if (qual === 'carrinho') return el('div', { className: `linha${semPreco ? ' sem-valor sem-preco' : ''}${item.fechado ? ' fechado' : ''}` }, dadosItem);
+  if (qual === 'carrinho') return el('div', { className: `linha${semPreco ? ' sem-valor sem-preco' : ''}${item.fechado ? ' fechado' : ''}` }, dadosItem, lixeira);
   const feito = naLista(item);
   return el('div', { className: `linha${feito ? ' feito' : ''}` },
     el('button', { type: 'button', className: 'marca', role: 'checkbox', 'aria-checked': String(feito),
-      'aria-label': `${item.produto} no carrinho`, onclick: () => marcar(item) }), dadosItem);
+      'aria-label': `${item.produto} no carrinho`, onclick: () => marcar(item) }), dadosItem, lixeira);
 }
 
 function grupos(itens, qual) {
@@ -241,7 +245,7 @@ function editar(original, qual) {
   f.oninput();
   f.querySelector('[data-remover]').onclick = () => {
     dlg.close();
-    alterar(() => { dados[qual] = dados[qual].filter(i => i !== item); }, `${item.produto} removido.`);
+    remover(item, qual);
   };
   f.onsubmit = e => {
     e.preventDefault();

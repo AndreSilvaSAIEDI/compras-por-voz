@@ -74,8 +74,13 @@ main > section { display: none; min-width: 0; }
 .marca[aria-checked=true]::before { content: "✓"; background: var(--acao); border-color: var(--acao); color: var(--acao-tinta); font: 700 15px/22px system-ui; text-align: center; }
 .dados { flex: 1; min-width: 0; min-height: 60px; text-align: left; padding: 10px 16px; font-weight: 400; display: grid; align-content: center; align-items: baseline;
   grid-template: "p p p t" auto "q m v v" auto / auto auto 1fr auto; column-gap: 5px; }
-.dados:active, .marca:active { transform: none; background: var(--campo); }
-.dados:focus-visible, .marca:focus-visible { outline-offset: -3px; border-radius: 18px; }
+.lixeira { flex: none; width: 48px; padding: 0; display: grid; place-items: center; color: var(--suave); }
+.lixeira svg { width: 22px; }
+.linha .dados { padding-right: 4px; }
+@media (hover: hover) { .lixeira:hover { color: var(--perigo); } }
+.lixeira:active { color: var(--perigo); }
+.dados:active, .marca:active, .lixeira:active { transform: none; background: var(--campo); }
+.dados:focus-visible, .marca:focus-visible, .lixeira:focus-visible { outline-offset: -3px; border-radius: 18px; }
 .c-produto { grid-area: p; font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
 .c-qtd { grid-area: q; } .c-medida { grid-area: m; } .c-valor { grid-area: v; } .c-total { grid-area: t; font-weight: 700; font-size: 17px; padding-left: 8px; }
 .c-qtd, .c-medida, .c-valor { font-size: 15px; color: var(--suave); }
@@ -95,7 +100,7 @@ main > section { display: none; min-width: 0; }
 .feito .c-produto { text-decoration: line-through; }
 @container (min-width: 520px) {
   .categoria:not(.com-marca) :is(.colunas, .dados) { display: grid; grid-template: "p q m v t" auto / 1fr 56px 70px 100px 110px; column-gap: 8px; }
-  .colunas { padding: 0 16px 6px; }
+  .colunas { padding: 0 52px 6px 16px; }
   .categoria:not(.com-marca) .dados { min-height: 52px; }
   .categoria:not(.com-marca) .dados :is(.c-qtd, .c-medida, .c-valor) { font-size: 16px; color: inherit; }
   .categoria:not(.com-marca) :is(.c-qtd, .c-valor, .c-total) { text-align: right; }
