@@ -1,7 +1,7 @@
 // Deixa o app abrir sem internet. Ao publicar uma versão nova, aumente o número.
-const VERSAO = 'compras-v7';
+const VERSAO = 'compras-v8';
 const ARQUIVOS = ['./', 'index.html', 'css/estilo.css', 'js/app.js', 'js/categorias.js', 'js/dados.js', 'js/interpretador.js',
-  'js/voz.js', 'manifest.webmanifest', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
+  'js/voz.js', 'manifest.webmanifest', 'icones/compras-180.png', 'icones/compras-192.png', 'icones/compras-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO)
   .then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
