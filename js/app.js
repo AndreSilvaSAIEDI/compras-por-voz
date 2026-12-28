@@ -121,6 +121,7 @@ function desenhar() {
 
   const faltam = dados.lista.filter(i => !i.feito).length;
   const L2 = dados.lista.length;
+  $('#btn-limpar').hidden = faltam === L2;
   $('#progresso').hidden = !L2;
   $('#progresso i').style.width = `${L2 ? (L2 - faltam) / L2 * 100 : 0}%`;
   $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo marcado'}` : '';
@@ -206,6 +207,11 @@ function marcar(item) {
   desenhar();
   if (ok) $('#aviso').hidden = true; else avisar('Sem espaço para salvar neste aparelho. Faça um backup em Histórico.');
 }
+
+$('#btn-limpar').onclick = () => {
+  const n = dados.lista.filter(i => i.feito).length;
+  alterar(() => { dados.lista = dados.lista.filter(i => !i.feito); }, `${plural(n, 'item marcado removido', 'itens marcados removidos')} da lista.`);
+};
 
 /* ---------- janelas ---------- */
 document.querySelectorAll('dialog').forEach(d => d.querySelector('[data-fechar]').onclick = () => d.close());

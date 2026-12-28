@@ -49,6 +49,7 @@ main > section { display: none; min-width: 0; }
 #tela-entrar p:empty { display: none; }
 #btn-entrar { width: 100%; min-height: 56px; border-radius: 28px; margin-top: 12px; font-size: 17px; }
 #btn-entrar:disabled { opacity: .6; }
+#btn-limpar { display: block; margin: 12px 0 -8px auto; background: var(--papel); box-shadow: var(--sombra); font-size: 15px; }
 .topo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .topo h1 { flex: 1; }
 .tema { flex: none; width: 48px; padding: 0; display: grid; place-items: center; background: var(--papel); box-shadow: var(--sombra); }
