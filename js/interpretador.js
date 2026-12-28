@@ -44,6 +44,8 @@ function numerosPorExtenso(texto) {
 
 function preparar(texto) {
   const t = texto.trim()
+    // O Chrome às vezes escreve "5 reais" como "5 BRL".
+    .replace(/\bBRL\s*(?=\d)/gi, 'R$').replace(/(\d)\s*BRL\b/gi, '$1 reais')
     .replace(/(\d)\.(\d{3})(?=,\d)/g, '$1$2')
     .replace(/(\d)\s?[:.](\d)/g, '$1,$2')
     .replace(/(^|[^\d]),|,(?!\d)|[;!?"]|\.(?=\s|$)/g, '$1 ')
