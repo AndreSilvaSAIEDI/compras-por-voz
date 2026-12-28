@@ -38,6 +38,17 @@ h2 { font-size: 20px; }
 main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px 24px; }
 main > section { display: none; min-width: 0; }
 [data-aba=lista] #tela-lista, [data-aba=carrinho] #tela-carrinho, [data-aba=historico] #tela-historico { display: block; }
+/* Sem login, só a tela de entrada. */
+#tela-entrar { display: none; }
+[data-acesso=fora] :is(main, #entrada, nav) { display: none !important; }
+[data-acesso=fora] footer { background: none; box-shadow: none; }
+[data-acesso=fora] #tela-entrar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;
+  width: 100%; max-width: 420px; margin: 0 auto; padding: calc(32px + env(safe-area-inset-top)) 24px 32px; }
+#tela-entrar img { border-radius: 28px; margin-bottom: 10px; }
+#tela-entrar p { color: var(--suave); }
+#tela-entrar p:empty { display: none; }
+#btn-entrar { width: 100%; min-height: 56px; border-radius: 28px; margin-top: 12px; font-size: 17px; }
+#btn-entrar:disabled { opacity: .6; }
 .topo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .topo h1 { flex: 1; }
 .tema { flex: none; width: 48px; padding: 0; display: grid; place-items: center; background: var(--papel); box-shadow: var(--sombra); }
@@ -123,7 +134,6 @@ main > section { display: none; min-width: 0; }
 .nuvem p { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
 .nuvem p:empty { display: none; }
 #btn-conta { margin-top: 14px; background: var(--campo); }
-.nuvem[data-situacao=fora] #btn-conta { width: 100%; background: var(--acao); color: var(--acao-tinta); }
 .backup { margin-top: 32px; }
 .backup p { color: var(--suave); margin: 4px 0 14px; max-width: 60ch; }
 .backup button { margin: 0 6px 8px 0; }

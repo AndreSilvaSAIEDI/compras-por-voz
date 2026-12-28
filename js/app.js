@@ -325,16 +325,16 @@ $('#arquivo').onchange = async e => {
 /* ---------- nuvem ---------- */
 const btnConta = $('#btn-conta');
 function desenharNuvem(e) {
+  document.documentElement.dataset.acesso = e.situacao === 'fora' ? 'fora' : 'dentro';
+  if (e.situacao === 'fora') document.querySelectorAll('dialog[open]').forEach(d => d.close());
   const hora = e.hora?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   $('#nuvem-texto').textContent = {
-    fora: 'Entre com sua conta Google para não perder nada se trocar ou formatar o celular.',
-    conectando: 'Conectando…', enviando: 'Salvando na nuvem…', salvo: `Salvo na nuvem às ${hora}.`,
+    fora: '', conectando: 'Conectando…', enviando: 'Salvando na nuvem…', salvo: `Salvo na nuvem às ${hora}.`,
     semInternet: 'Sem internet. Suas compras estão neste aparelho e serão enviadas quando a conexão voltar.',
     erro: 'Não consegui salvar na nuvem agora. Vou tentar de novo sozinho.',
   }[e.situacao];
   $('#nuvem-email').textContent = e.email || '';
   $('.nuvem').dataset.situacao = e.situacao;
-  btnConta.textContent = e.situacao === 'fora' ? 'Entrar com Google' : 'Sair da conta';
   btnConta.hidden = e.situacao === 'conectando' || e.situacao === 'semInternet' && !e.email;
 }
 nuvem = criarNuvem({
@@ -355,21 +355,26 @@ nuvem = criarNuvem({
   aoMudar: desenharNuvem,
 });
 desenharNuvem(nuvem.estado);
-btnConta.onclick = async () => {
-  if (nuvem.estado.situacao !== 'fora') {
-    confirmar('Sair da conta?', 'Suas compras continuam neste aparelho e na nuvem, mas o que você mudar depois não será enviado até entrar de novo.', 'Sair',
-      () => nuvem.sair().then(() => avisar('Você saiu da conta.'), () => avisar('Não consegui sair. Tente de novo.')));
-    return;
-  }
-  btnConta.disabled = true;
-  try { await nuvem.entrar(); avisar('Conta conectada. Salvando suas compras na nuvem.'); }
+btnConta.onclick = () => confirmar('Sair da conta?', 'Para usar o app de novo, será preciso entrar com o Google. Suas compras continuam guardadas.', 'Sair',
+  () => nuvem.sair().catch(() => avisar('Não consegui sair. Tente de novo.')));
+
+/* ---------- entrada obrigatória ---------- */
+// Quem já entrou neste aparelho continua usando sem internet; só a primeira entrada precisa de conexão.
+const btnEntrar = $('#btn-entrar');
+const avisoEntrar = t => { $('#entrar-aviso').textContent = t; };
+const prepararEntrada = () => { if (nuvem.estado.situacao === 'fora') nuvem.preparar().then(() => avisoEntrar(''), () => avisoEntrar('Conecte à internet para entrar pela primeira vez.')); };
+btnEntrar.onclick = async () => {
+  btnEntrar.disabled = true; avisoEntrar('');
+  try { await nuvem.entrar(); }
   catch (e) {
-    avisar({ 'auth/popup-closed-by-user': 'Login cancelado.', 'auth/cancelled-popup-request': 'Login cancelado.',
-      'auth/popup-blocked': 'O navegador bloqueou a janela de login. Libere os pop-ups e tente de novo.' }[e.code]
+    avisoEntrar({ 'auth/popup-closed-by-user': 'Você fechou a janela antes de terminar. Tente de novo.', 'auth/cancelled-popup-request': 'Entrada cancelada. Tente de novo.',
+      'auth/popup-blocked': 'O navegador bloqueou a janela de entrada. Libere os pop-ups e tente de novo.' }[e.code]
       || 'Não consegui entrar. Confira a internet e tente de novo.');
     console.warn('Login:', e.code || e.message);
-  } finally { btnConta.disabled = false; }
+  } finally { btnEntrar.disabled = false; }
 };
+addEventListener('online', prepararEntrada);
+prepararEntrada();
 
 /* ---------- tema ---------- */
 const TEMAS = {
@@ -396,7 +401,6 @@ aplicarTema(document.documentElement.dataset.tema);
 /* ---------- entrada ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   aba = b.dataset.ir; desenhar(); scrollTo(0, 0);
-  if (aba === 'historico' && nuvem.estado.situacao === 'fora') nuvem.preparar().catch(() => {});
 });
 $('#entrada').onsubmit = e => {
   e.preventDefault();
@@ -441,7 +445,7 @@ if ('serviceWorker' in navigator) {
   let jaTinha = !!sw.controller;
   let recarregar = false;
   // Recarregar com a janela do Google aberta perderia o login.
-  const tentar = () => { if (recarregar && !btnConta.disabled && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
+  const tentar = () => { if (recarregar && !btnEntrar.disabled && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => { if (jaTinha) { recarregar = true; tentar(); } jaTinha = true; });
   setInterval(tentar, 3000);
   sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
