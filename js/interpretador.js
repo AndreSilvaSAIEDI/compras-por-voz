@@ -8,9 +8,9 @@ const NUMEROS = { um: 1, uma: 1, dois: 2, duas: 2, 'três': 3, tres: 3, quatro: 
   quinhentos: 500, quinhentas: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
 
 const N = '\\d+(?:,\\d+)?';
-const PESO = 'quilogramas?|quilos?|kilos?|kg|gramas?|gr?|litros?|lt|l|mililitros?|ml';
-const EMBALAGEM = 'pacotes?|pct|caixas?|cx|latas?|garrafas?|bandejas?|maços?|fardos?|potes?|sacos?|dúzias?|duzias?|unidades?|un';
-const FIM = '(?=\\s|$)';
+export const PESO = 'quilogramas?|quilos?|kilos?|kg|gramas?|gr?|litros?|lt|l|mililitros?|ml';
+export const EMBALAGEM = 'pacotes?|pct|caixas?|cx|latas?|garrafas?|bandejas?|maços?|fardos?|potes?|sacos?|dúzias?|duzias?|unidades?|un';
+export const FIM = '(?=\\s|$)';
 
 function unidade(p) {
   p = p.toLowerCase();
@@ -42,7 +42,7 @@ function numerosPorExtenso(texto) {
   return saida.join(' ');
 }
 
-function preparar(texto) {
+export function preparar(texto) {
   const t = texto.trim()
     // O Chrome às vezes escreve "5 reais" como "5 BRL".
     .replace(/\bBRL\s*(?=\d)/gi, 'R$').replace(/(\d)\s*BRL\b/gi, '$1 reais')

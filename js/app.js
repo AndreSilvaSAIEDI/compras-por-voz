@@ -3,7 +3,8 @@ import { interpretar, acharItem, formatarNumero } from './interpretador.js';
 import { carregar, salvar, validar, novoId, trocarDono } from './dados.js';
 import { carimbar, unir, iguais } from './uniao.js';
 import { criarNuvem } from './nuvem.js';
-import { criarVoz, temVoz } from './voz.js';
+import { criarVoz, temVoz, SILENCIO } from './voz.js';
+import { separar } from './separador.js';
 
 const $ = s => document.querySelector(s);
 const MEDIDAS = ['un', 'kg', 'L', 'pct', 'cx', 'dz', 'lata', 'garrafa', 'bandeja', 'maço', 'fardo', 'pote', 'saco', 'g', 'ml'];
@@ -48,7 +49,9 @@ function gravar() {
   nuvem?.mudou();
   try { salvar(dados); return true; } catch { return false; }
 }
+let lote = null; // vários itens de uma vez: um só aviso e um só Desfazer
 function alterar(mudanca, mensagem) {
+  if (lote) { mudanca(); lote.feitos.push(mensagem); return; }
   anterior = JSON.stringify(dados);
   mudanca();
   const ok = gravar();
@@ -63,6 +66,7 @@ function desfazer() {
 }
 let relogio;
 function avisar(texto, botao, acao) {
+  if (lote) { lote.erros.push(texto); return; }
   const a = $('#aviso'), b = a.querySelector('button');
   a.querySelector('span').textContent = texto;
   b.hidden = !botao; b.textContent = botao || ''; b.onclick = acao || null;
@@ -198,6 +202,29 @@ function executar(frases) {
   alterar(() => porNoCarrinho(item), item.valor == null ? `${item.produto} sem preço. Fale só o valor para completar.` : descrever(item));
   return true;
 }
+
+// Lança tudo o que foi dito. Devolve o que não entendeu, para corrigir na caixa de texto.
+function lancar(trechos) {
+  const frases = separarAgora(trechos.map(t => t[0]));
+  if (frases.length < 2) {
+    const uma = frases[0] || trechos.map(t => t[0]).join(' ');
+    return executar(trechos.length === 1 ? [uma, ...trechos[0].slice(1)] : [uma]) ? '' : uma;
+  }
+  const antes = JSON.stringify(dados), sobras = [];
+  const l = lote = { feitos: [], erros: [] };
+  try {
+    for (const t of frases) if (interpretar(t).acao === 'desfazer' || !executar([t])) sobras.push(t);
+  } finally { lote = null; }
+  if (!l.feitos.length) { avisar(l.erros[0] || 'Não entendi. Tente de novo.'); return sobras.join(', '); }
+  anterior = antes;
+  const ok = gravar();
+  desenhar();
+  const resumo = l.feitos.length === 1 ? l.feitos[0] : `${l.feitos.length} itens lançados.`;
+  if (!ok) avisar('Sem espaço para salvar neste aparelho. Faça um backup em Ajustes.');
+  else avisar(sobras.length ? `${resumo} Não entendi: “${sobras.join('”, “')}”.` : resumo, 'Desfazer', desfazer);
+  return sobras.join(', ');
+}
+const separarAgora = textos => separar(textos, { modo: aba === 'lista' ? 'lista' : 'carrinho', aprendidas: dados.aprendidas });
 
 // O check só risca o item; não mexe no carrinho.
 function marcar(item) {
@@ -474,7 +501,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 $('#entrada').onsubmit = e => {
   e.preventDefault();
   const t = $('#frase').value.trim();
-  if (t && executar([t])) { $('#frase').value = ''; botaoEntrada(); }
+  if (t) { $('#frase').value = lancar([[t]]); botaoEntrada(); }
 };
 // Campo vazio: microfone. Com texto: botão de incluir.
 function botaoEntrada() {
@@ -493,12 +520,25 @@ if (temVoz) {
         $('#aviso').hidden = true;
         $('#ouvido').textContent = aba === 'lista' ? '“2 quilos de tomate”' : '“coca-cola oito e cinquenta”';
         $('#ouvido').className = 'exemplo';
+        $('#parar').textContent = 'Parar';
+        $('#espera').hidden = true;
         $('#ouvindo h2').textContent = aba === 'lista' ? 'Fale o que falta comprar' : 'Fale o produto e o preço';
         $('#parar').focus();
       } else mic.focus({ preventScroll: true });
     },
-    aoParcial: t => { $('#ouvido').textContent = t; $('#ouvido').className = ''; },
-    aoFinal: frases => { $('#frase').value = executar(frases) ? '' : frases[0]; botaoEntrada(); },
+    aoParcial: textos => {
+      const frases = separarAgora(textos);
+      $('#ouvido').className = frases.length > 1 ? 'varios' : '';
+      $('#ouvido').replaceChildren(...(frases.length > 1 ? frases : [textos.join(' ')]).map(t => el('span', {}, t)));
+      $('#ouvido').scrollTop = 1e6;
+      $('#ouvindo h2').textContent = frases.length > 1 ? `${frases.length} itens. Pode continuar falando` : 'Pode continuar falando';
+      $('#parar').textContent = 'Lançar agora';
+      // Barra que esvazia enquanto ninguém fala.
+      const b = $('#espera');
+      b.hidden = false;
+      b.replaceChildren(el('i', { style: `animation-duration:${SILENCIO}ms` }));
+    },
+    aoFinal: trechos => { $('#frase').value = lancar(trechos); botaoEntrada(); },
     aoErro: avisar,
   });
   mic.onclick = $('#parar').onclick = () => voz.alternar();

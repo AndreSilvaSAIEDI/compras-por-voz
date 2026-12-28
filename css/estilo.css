@@ -162,6 +162,11 @@ nav button[aria-current=page] { color: var(--acao); font-weight: 700; }
 .folha { width: 100%; max-width: 640px; background: var(--verde); color: #fff; border-radius: 32px 32px 0 0; padding: 32px 24px calc(28px + env(safe-area-inset-bottom)); text-align: center; animation: subir .22s ease-out; }
 .folha h2 { font-size: 16px; font-weight: 600; opacity: .88; }
 #ouvido { font-size: 28px; font-weight: 700; line-height: 1.25; min-height: 105px; display: grid; place-items: center; overflow-wrap: anywhere; }
+#ouvido.varios { font-size: 20px; line-height: 1.3; gap: 6px; max-height: 42dvh; overflow-y: auto; align-content: start; margin-block: 12px; }
+#ouvido.varios span { width: 100%; padding: 8px 14px; border-radius: 14px; background: rgb(255 255 255 / .13); }
+#espera { height: 4px; border-radius: 2px; background: rgb(255 255 255 / .2); margin-bottom: 16px; overflow: hidden; }
+#espera i { display: block; height: 100%; background: var(--amarelo); transform-origin: left; animation: esvaziar linear both; }
+@keyframes esvaziar { to { transform: scaleX(0); } }
 #ouvido.exemplo { opacity: .65; font-weight: 500; }
 .ondas { display: flex; justify-content: center; align-items: center; gap: 7px; height: 56px; margin-bottom: 20px; }
 .ondas i { width: 8px; height: 48px; border-radius: 4px; background: var(--amarelo); animation: onda 1s ease-in-out infinite alternate; transform: scaleY(.25); }

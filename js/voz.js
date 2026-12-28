@@ -1,4 +1,4 @@
-// Microfone: um toque ouve uma frase.
+// Microfone: um toque ouve vários itens e só termina após alguns segundos de silêncio.
 const Reconhecedor = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const temVoz = Boolean(Reconhecedor);
 
@@ -11,29 +11,79 @@ const ERROS = {
   'language-not-supported': 'Este navegador não reconhece português. Digite o item.',
 };
 
+export const SILENCIO = 3000;
+// No Android o modo contínuo repete palavras; lá, reabrimos o microfone a cada pausa.
+const continuo = !/Android/i.test(navigator.userAgent);
+
+/** aoFinal recebe os trechos ouvidos, cada um com suas alternativas: [[melhor, outra...], ...] */
 export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro }) {
-  let rec = null;
-  return {
-    alternar() {
-      if (rec) { rec.stop(); return; }
+  let atual = null;
+
+  function ouvir() {
+    const prontos = []; // trechos de sessões já encerradas do microfone
+    let sessao = [], rec = null, relogio = 0, ultimo = '', acabou = false, parando = false;
+    const tudo = () => [...prontos, ...sessao];
+
+    const encerrar = erro => {
+      if (acabou) return;
+      acabou = true; atual = null;
+      clearTimeout(relogio);
+      const r = rec; rec = null;
+      try { r?.abort(); } catch { /* já estava fechado */ }
+      aoMudar(false);
+      const ouvido = tudo();
+      if (ouvido.length) aoFinal(ouvido); else if (erro !== null) aoErro(erro || ERROS['no-speech']);
+    };
+    // Pede o resultado final do que ainda está sendo reconhecido; se ele não vier, usa o parcial.
+    const parar = () => {
+      if (acabou) return;
+      clearTimeout(relogio);
+      parando = true;
+      relogio = setTimeout(() => encerrar(), 1500);
+      if (!rec) return encerrar();
+      try { rec.stop(); } catch { encerrar(); }
+    };
+    const esperar = () => { if (parando) return; clearTimeout(relogio); relogio = setTimeout(parar, SILENCIO); };
+
+    function abrir() {
       const r = rec = new Reconhecedor();
-      let resolvido = false;
-      r.lang = 'pt-BR'; r.interimResults = true; r.maxAlternatives = 4; r.continuous = false;
+      let falha = null;
+      r.lang = 'pt-BR'; r.interimResults = true; r.maxAlternatives = 4; r.continuous = continuo;
       r.onresult = e => {
-        const ultimo = e.results[e.results.length - 1];
-        if (!ultimo.isFinal) { aoParcial([...e.results].map(x => x[0].transcript).join(' ')); return; }
-        if (resolvido) return;
-        resolvido = true;
-        aoFinal([...ultimo].map(a => a.transcript));
-        r.stop();
+        if (acabou || rec !== r) return;
+        sessao = [];
+        for (const res of e.results) {
+          const alt = [...res].map(a => a.transcript.trim()).filter(Boolean);
+          if (!alt.length) continue;
+          // Alguns navegadores repetem o trecho anterior com mais palavras.
+          const ant = sessao[sessao.length - 1];
+          if (ant && (alt[0].toLowerCase() + ' ').startsWith(ant[0].toLowerCase() + ' ')) sessao.pop();
+          sessao.push(alt);
+        }
+        const texto = tudo().map(t => t[0]).join(' ').toLowerCase();
+        if (!texto || texto === ultimo) return; // só fala nova reinicia a espera
+        ultimo = texto;
+        esperar();
+        aoParcial(tudo().map(t => t[0]));
       };
-      r.onerror = e => {
-        if (resolvido || e.error === 'aborted') return;
-        resolvido = true;
-        aoErro(ERROS[e.error] || 'Não consegui ouvir. Tente de novo ou digite o item.');
+      r.onspeechstart = () => { if (!acabou && rec === r && tudo().length) esperar(); };
+      r.onerror = e => { falha = e.error; };
+      r.onend = () => {
+        if (acabou || rec !== r) return;
+        rec = null;
+        prontos.push(...sessao); sessao = [];
+        if (parando) return encerrar();
+        if (!prontos.length) return encerrar(falha === 'aborted' ? null : ERROS[falha] || (falha ? 'Não consegui ouvir. Tente de novo ou digite o item.' : ''));
+        if (falha && falha !== 'no-speech') return encerrar();
+        try { abrir(); } catch { encerrar(); }
       };
-      r.onend = () => { if (rec === r) rec = null; aoMudar(false); if (!resolvido) aoErro(ERROS['no-speech']); };
-      try { r.start(); aoMudar(true); } catch { rec = null; aoMudar(false); aoErro('Não consegui abrir o microfone. Digite o item.'); }
-    },
-  };
+      r.start();
+    }
+
+    try { abrir(); } catch { acabou = true; atual = null; aoErro('Não consegui abrir o microfone. Digite o item.'); return; }
+    atual = { parar };
+    aoMudar(true);
+  }
+
+  return { alternar() { if (atual) atual.parar(); else ouvir(); } };
 }
