@@ -436,7 +436,8 @@ if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker;
   let jaTinha = !!sw.controller;
   let recarregar = false;
-  const tentar = () => { if (recarregar && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
+  // Recarregar com a janela do Google aberta perderia o login.
+  const tentar = () => { if (recarregar && !btnConta.disabled && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => { if (jaTinha) { recarregar = true; tentar(); } jaTinha = true; });
   setInterval(tentar, 3000);
   sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
