@@ -1,13 +1,60 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada pessoa só lê e grava as próprias compras.
-    match /usuarios/{uid}/dados/{nome} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['json', 'em'])
+    function logado() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function dadosValidos() {
+      return request.resource.data.keys().hasOnly(['json', 'em'])
         && request.resource.data.json is string
         && request.resource.data.json.size() < 900000;
+    }
+
+    // Cada pessoa só lê e grava as próprias compras.
+    match /usuarios/{uid}/dados/{nome} {
+      allow read, delete: if logado() && eu() == uid;
+      allow create, update: if logado() && eu() == uid && dadosValidos();
+    }
+
+    // Listas compartilhadas: só quem está no grupo entra.
+    match /grupos/{gid} {
+      function antes() { return resource.data; }
+      function depois() { return request.resource.data; }
+      function mudaram() { return depois().diff(antes()).affectedKeys(); }
+      function soMeuNome() { return depois().nomes.diff(antes().nomes).affectedKeys().hasOnly([eu()]); }
+      function conviteVale() {
+        let c = get(/databases/$(database)/documents/convites/$(depois().convite)).data;
+        return c.gid == gid && c.expira > request.time && c.de in antes().membros;
+      }
+      allow get: if logado() && eu() in resource.data.membros;
+      allow create: if logado() && depois().keys().hasOnly(['membros', 'nomes', 'convite'])
+        && depois().membros == [eu()] && depois().nomes.keys().hasOnly([eu()]) && depois().convite == '';
+      // Entrar: só a própria pessoa, com um convite válido, e no máximo duas no grupo.
+      allow update: if logado() && !(eu() in antes().membros) && antes().membros.size() == 1
+        && depois().membros == antes().membros.concat([eu()])
+        && mudaram().hasOnly(['membros', 'nomes', 'convite']) && soMeuNome()
+        && depois().nomes[eu()] is string && depois().nomes[eu()].size() <= 80
+        && conviteVale();
+      // Sair: cada um só tira a si mesmo.
+      allow update: if logado() && eu() in antes().membros
+        && depois().membros == antes().membros.removeAll([eu()])
+        && mudaram().hasOnly(['membros', 'nomes']) && soMeuNome();
+
+      match /dados/{nome} {
+        function membro() { return logado() && eu() in get(/databases/$(database)/documents/grupos/$(gid)).data.membros; }
+        allow read, delete: if membro();
+        allow create, update: if membro() && dadosValidos();
+      }
+    }
+
+    // O código do link é o segredo: dá para abrir um convite conhecido, mas não listar os que existem.
+    match /convites/{codigo} {
+      allow get, delete: if logado();
+      allow create: if logado() && request.resource.data.keys().hasOnly(['gid', 'de', 'nome', 'expira'])
+        && request.resource.data.de == eu()
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.expira is timestamp
+        && request.resource.data.expira < request.time + duration.value(8, 'd')
+        && eu() in getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.gid)).data.membros;
     }
   }
 }

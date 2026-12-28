@@ -37,7 +37,7 @@ h2 { font-size: 20px; }
 
 main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px 24px; }
 main > section { display: none; min-width: 0; }
-[data-aba=lista] #tela-lista, [data-aba=carrinho] #tela-carrinho, [data-aba=historico] #tela-historico { display: block; }
+[data-aba=lista] #tela-lista, [data-aba=carrinho] #tela-carrinho, [data-aba=historico] #tela-historico, [data-aba=ajustes] #tela-ajustes { display: block; }
 /* Sem login, só a tela de entrada. */
 #tela-entrar { display: none; }
 [data-acesso=fora] :is(main, #entrada, nav) { display: none !important; }
@@ -131,10 +131,12 @@ main > section { display: none; min-width: 0; }
 .compra ul { list-style: none; padding: 0 18px; }
 .compra li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--linha); font-size: 15px; }
 .compra .acoes { padding: 12px; }
-.nuvem { background: var(--papel); box-shadow: var(--sombra); border-radius: 20px; padding: 18px; margin-bottom: 20px; }
-.nuvem p { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
-.nuvem p:empty { display: none; }
-#btn-conta { margin-top: 14px; background: var(--campo); }
+.cartao { background: var(--papel); box-shadow: var(--sombra); border-radius: 20px; padding: 18px; margin-bottom: 20px; }
+.cartao p { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
+.cartao p:empty { display: none; }
+.cartao button { margin-top: 14px; }
+#btn-conta { background: var(--campo); }
+#btn-convidar { width: 100%; }
 .backup { margin-top: 32px; }
 .backup p { color: var(--suave); margin: 4px 0 14px; max-width: 60ch; }
 .backup button { margin: 0 6px 8px 0; }

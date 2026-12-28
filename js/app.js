@@ -54,7 +54,7 @@ function alterar(mudanca, mensagem) {
   const ok = gravar();
   desenhar();
   if (ok) avisar(mensagem, 'Desfazer', desfazer);
-  else avisar('Sem espaço para salvar neste aparelho. Faça um backup em Histórico.');
+  else avisar('Sem espaço para salvar neste aparelho. Faça um backup em Ajustes.');
 }
 function desfazer() {
   if (!anterior) return avisar('Nada para desfazer.');
@@ -104,7 +104,7 @@ const vazio = (icone, titulo, texto) => el('div', { className: 'vazio' }, el('sp
 function desenhar() {
   document.body.dataset.aba = aba;
   document.querySelectorAll('nav button').forEach(b => b.dataset.ir === aba ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#entrada').hidden = aba === 'historico';
+  $('#entrada').hidden = aba === 'historico' || aba === 'ajustes';
   $('#frase').placeholder = aba === 'lista' ? 'Incluir na lista' : 'Incluir no carrinho';
   $('#btn-incluir').setAttribute('aria-label', $('#frase').placeholder);
   botaoEntrada();
@@ -205,7 +205,7 @@ function marcar(item) {
   item.feito = !item.feito;
   const ok = gravar();
   desenhar();
-  if (ok) $('#aviso').hidden = true; else avisar('Sem espaço para salvar neste aparelho. Faça um backup em Histórico.');
+  if (ok) $('#aviso').hidden = true; else avisar('Sem espaço para salvar neste aparelho. Faça um backup em Ajustes.');
 }
 
 $('#btn-limpar').onclick = () => {
@@ -322,10 +322,75 @@ $('#arquivo').onchange = async e => {
     () => alterar(() => { dados = semValores(lido); }, 'Backup restaurado.'));
 };
 
+/* ---------- listas compartilhadas ---------- */
+const PARCEIRO = 'compras-parceiro', CONVITE = 'compras-convite';
+const ERROS_GRUPO = {
+  'convite-invalido': 'Este convite não vale mais. Peça um link novo.', 'permission-denied': 'Este convite não vale mais. Peça um link novo.',
+  'convite-proprio': 'Este convite é seu. Mande o link para a outra pessoa.', 'ja-vinculado': 'Você já compartilha as listas com alguém. Desvincule em Ajustes antes de aceitar outro convite.',
+};
+const erroGrupo = e => { console.warn('Grupo:', e.code || e.message); avisar(ERROS_GRUPO[e.code] || 'Não consegui agora. Confira a internet e tente de novo.'); };
+let parceiro = localStorage.getItem(PARCEIRO), convite = null;
+function guardarParceiro(nome) {
+  parceiro = nome;
+  if (nome) localStorage.setItem(PARCEIRO, nome); else localStorage.removeItem(PARCEIRO);
+  $('#grupo-texto').textContent = nome ? `Você e ${nome} usam as mesmas listas. O que um lança aparece para o outro.`
+    : 'Convide alguém, como seu marido ou sua esposa, para usar as mesmas listas. Os dois podem incluir, riscar e apagar itens.';
+  $('#btn-convidar').hidden = !!nome; $('#btn-desvincular').hidden = !nome;
+}
+guardarParceiro(parceiro);
+async function ocupar(botao, acao) {
+  botao.disabled = true;
+  try { await acao(); } catch (e) { erroGrupo(e); } finally { botao.disabled = false; }
+}
+const dc = $('#dlg-convite'), linkConvite = dc.querySelector('input');
+$('#btn-convidar').onclick = e => ocupar(e.currentTarget, async () => {
+  linkConvite.value = `${location.origin}${location.pathname}#convite=${await nuvem.convidar()}`;
+  $('#btn-enviar').hidden = !navigator.share;
+  dc.showModal();
+});
+$('#btn-copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText(linkConvite.value); dc.close(); avisar('Link copiado. Cole na conversa com a pessoa.'); }
+  catch { linkConvite.select(); }
+};
+dc.querySelector('form').onsubmit = () => {
+  navigator.share({ title: 'Compras por voz', text: 'Vamos usar a mesma lista de compras? Abra o link e aceite o convite:', url: linkConvite.value }).catch(() => {});
+};
+$('#btn-desvincular').onclick = e => {
+  const botao = e.currentTarget;
+  confirmar(`Desvincular de ${parceiro}?`, 'Cada um fica com uma cópia de tudo o que há até agora. O que lançarem depois não aparece mais para o outro.', 'Desvincular',
+    () => { ocupar(botao, () => nuvem.desvincular()); });
+};
+// O link do convite fica guardado até a pessoa entrar com a conta dela.
+function lerLink() {
+  const codigo = /^#convite=([0-9a-f]{40})$/.exec(location.hash)?.[1];
+  if (codigo) { localStorage.setItem(CONVITE, codigo); history.replaceState(null, '', location.pathname); }
+  if (localStorage.getItem(CONVITE)) $('#tela-entrar p').textContent = 'Você recebeu um convite para compartilhar as listas de compras. Entre com sua conta Google para aceitar.';
+}
+async function verConvite() {
+  const codigo = localStorage.getItem(CONVITE);
+  if (!codigo || convite || document.querySelector('dialog[open]')) return;
+  convite = codigo;
+  try {
+    const nome = await nuvem.verConvite(codigo);
+    if (document.querySelector('dialog[open]')) return; // tenta de novo na próxima sincronização
+    localStorage.removeItem(CONVITE);
+    if (parceiro) throw { code: 'ja-vinculado' };
+    confirmar(`Compartilhar as listas com ${nome}?`, 'A Lista, o Carrinho e o Histórico dos dois viram um só, e os dois podem incluir, mudar e apagar itens. O que cada um já tem é juntado. Você pode desvincular quando quiser em Ajustes.', 'Aceitar',
+      () => { avisar('Juntando as listas…'); nuvem.aceitar(codigo).then(p => avisar(`Pronto! Você e ${p || nome} usam as mesmas listas.`), erroGrupo); });
+  } catch (e) {
+    if (ERROS_GRUPO[e.code]) localStorage.removeItem(CONVITE);
+    erroGrupo(e);
+  } finally { convite = null; }
+}
+lerLink();
+addEventListener('hashchange', () => { lerLink(); if (nuvem.estado.situacao === 'salvo') verConvite(); });
+
 /* ---------- nuvem ---------- */
 const btnConta = $('#btn-conta');
 function desenharNuvem(e) {
+  if (e.situacao === 'fora') guardarParceiro(null);
   document.documentElement.dataset.acesso = e.situacao === 'fora' ? 'fora' : 'dentro';
+  if (e.situacao === 'salvo') verConvite();
   if (e.situacao === 'fora') document.querySelectorAll('dialog[open]').forEach(d => d.close());
   const hora = e.hora?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   $('#nuvem-texto').textContent = {
@@ -353,6 +418,10 @@ nuvem = criarNuvem({
     if (trocarDono(uid)) { dados = semValores(carregar()); salvo = structuredClone(dados); anterior = null; desenhar(); }
   },
   aoMudar: desenharNuvem,
+  aoGrupo: nome => {
+    if (parceiro && !nome) avisar(`Você e ${parceiro} não compartilham mais as listas.`);
+    guardarParceiro(nome);
+  },
 });
 desenharNuvem(nuvem.estado);
 btnConta.onclick = () => confirmar('Sair da conta?', 'Para usar o app de novo, será preciso entrar com o Google. Suas compras continuam guardadas.', 'Sair',

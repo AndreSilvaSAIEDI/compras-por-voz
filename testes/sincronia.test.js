@@ -38,3 +38,17 @@ test('não grava por cima de dados que não entendeu', async () => {
   await assert.rejects(b.sinc(muda(V(), d => d.lista.push(item('l')), 1000)));
   assert.equal(b.m.get('principal'), '{"x":1}');
 });
+import { copiar } from '../js/sincronia.js';
+const espaco = m => ({ ler: async n => m.get(n) ?? null, gravar: (n, t) => m.set(n, t), apagar: n => m.delete(n) });
+test('desvincular leva cópia de tudo e troca o que havia antes', async () => {
+  const grupo = banco(), meu = banco();
+  await meu.sinc(muda(V(), d => { d.lista.push(item('antigo')); d.historico.push(compra('velha')); }, 500));
+  const a = await grupo.sinc(muda(V(), d => { d.lista.push(item('l')); d.historico.push(compra('h1')); }, 1000));
+  await grupo.sinc(muda(V(), d => d.historico.push(compra('h2')), 1100));
+  const r = await copiar(espaco(grupo.m), espaco(meu.m), a);
+  assert.deepEqual(r.historico.map(c => c.id).sort(), ['h1', 'h2']);
+  assert.equal(meu.m.has('compra-velha'), false);
+  const novo = await meu.sinc(V());
+  assert.deepEqual([novo.lista.map(i => i.id), novo.historico.length], [['l'], 2]);
+  assert.equal(grupo.m.has('compra-h1'), true);
+});
