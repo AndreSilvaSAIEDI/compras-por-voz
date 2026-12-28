@@ -354,10 +354,10 @@ desenhar();
 // Atualização automática: baixou versão nova, recarrega sozinho (nunca no meio de uma fala ou edição).
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker;
-  const jaTinha = !!sw.controller;
+  let jaTinha = !!sw.controller;
   let recarregar = false;
   const tentar = () => { if (recarregar && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
-  sw.addEventListener('controllerchange', () => { if (jaTinha) { recarregar = true; tentar(); } });
+  sw.addEventListener('controllerchange', () => { if (jaTinha) { recarregar = true; tentar(); } jaTinha = true; });
   setInterval(tentar, 3000);
   sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
