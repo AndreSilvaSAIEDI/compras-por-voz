@@ -73,3 +73,28 @@ test('frase de um item só continua igual', () => {
   assert.ok(frases.length > 40);
   for (const f of frases) { const s = separar([f]); assert.equal(s.length, 1, f + ' -> ' + s.join(' | ')); assert.deepEqual(interpretar(s[0]), interpretar(f), f); }
 });
+
+// Sem dizer "reais", o preço chega escrito de muitas formas, quase sempre como hora.
+for (const p of ['a 5 e 90', 'às 5 e 90', 'ás 5 e 90', 'As 5 e 90', 'às 5:90', 'às 5h90', 'às 5h 90', 'às 5 h 90', 'às 5,90', 'às 590', 'às 5 90', 'às 5 horas e 90',
+  'às 5 horas e 90 minutos', 'às cinco e noventa', 'há 5 e 90', 'a 5/90', 'a 5-90', 'a 5 é 90', '5 vírgula 90', 'a R$ 5 90', 'R$ 5 e 90', '5 e 90', '5 90', '590', 'é 5 e 90', 'por 5 e 90', 'às 5 e 90 cada'])
+  test(`preço sem falar reais: ${p}`, () => {
+    assert.deepEqual(ler(`adicionar cinco cerveja ${p}`), [['Cerveja', 5, 'un', 590]]);
+    assert.deepEqual(ler(['cinco cerveja', p]), [['Cerveja', 5, 'un', 590]]);
+    assert.deepEqual(ler(`5 cerveja ${p} e leite ${p}`), [['Cerveja', 5, 'un', 590], ['Leite', 1, 'un', 590]]);
+    assert.deepEqual(ler(`5 cerveja ${p} leite ${p}`), [['Cerveja', 5, 'un', 590], ['Leite', 1, 'un', 590]]);
+  });
+test('preço sem falar reais: outros casos', () => {
+  const C = v => [['Cerveja', 5, 'un', v]];
+  assert.deepEqual(ler('5 cerveja às 5'), C(500));
+  assert.deepEqual(ler('5 cerveja às 5h'), C(500));
+  assert.deepEqual(ler('5 cerveja às 5 e meia'), C(550));
+  assert.deepEqual(ler('5 cerveja às 17:50'), C(1750));
+  assert.deepEqual(ler('5 cerveja às'), C(null));
+  assert.deepEqual(ler(['cinco cerveja às', '5 e 90']), C(590));
+  assert.deepEqual(ler(['cinco cerveja às 5', 'e 90']), C(590));
+  assert.deepEqual(ler('às 5 e 90'), [['precoUltimo', 590]]);
+  assert.deepEqual(ler('leite às 5 e 12 ovos às 10'), [['Leite', 1, 'un', 500], ['Ovos', 12, 'un', 1000]]);
+  assert.deepEqual(ler('sabão omo 900 ml 12 e 90'), [['Sabão omo', 900, 'ml', 1290]]);
+  assert.deepEqual(ler('papel toalha 120 folhas 8 e 90'), [['Papel toalha 120 folhas', 1, 'un', 890]]);
+  assert.deepEqual(ler('2 quilos de tomate às 8 e 99 o quilo'), [['Tomate', 2, 'kg', 899]]);
+});

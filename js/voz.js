@@ -37,14 +37,15 @@ export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro, aoPausar, reabri
     };
     const cancelar = () => { prontos.length = 0; sessao = []; encerrar(null); };
     const concluir = () => { if (tudo().length) encerrar(); else cancelar(); };
+    const inteiro = () => completo(tudo().map(t => t[0]));
     // Pede o resultado final do que ainda está sendo reconhecido; se ele demorar, usa o parcial.
     // Não espera o microfone fechar: no Android isso leva mais de um segundo.
-    const prazo = () => { clearTimeout(relogio); relogio = setTimeout(() => encerrar(), !tudo().length ? 2500 : !pendente && (sessao.length || !falou) ? 250 : completo(tudo().map(t => t[0])) ? 600 : 1500); };
+    const prazo = () => { clearTimeout(relogio); relogio = setTimeout(() => encerrar(), !tudo().length ? 2500 : !inteiro() ? 1500 : !pendente && (sessao.length || !falou) ? 250 : 600); };
     const parar = () => {
       if (acabou) return;
       clearTimeout(relogio);
       parando = true;
-      if (!rec || prontos.length && !sessao.length && !falou) return encerrar();
+      if (!rec || prontos.length && !sessao.length && !falou && inteiro()) return encerrar();
       prazo();
       try { rec.stop(); } catch { encerrar(); }
     };
@@ -70,7 +71,7 @@ export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro, aoPausar, reabri
           if (ant && (alt[0].toLowerCase() + ' ').startsWith(ant[0].toLowerCase() + ' ')) sessao.pop();
           sessao.push(alt);
         }
-        if (parando && sessao.length && !pendente) return encerrar();
+        if (parando && sessao.length && !pendente && inteiro()) return encerrar();
         const texto = tudo().map(t => t[0]).join(' ').toLowerCase();
         if (!texto || texto === ultimo) return; // só fala nova reinicia a espera
         ultimo = texto;
@@ -88,7 +89,8 @@ export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro, aoPausar, reabri
         curtas = Date.now() - inicio < 400 ? curtas + 1 : 0;
         if (!prontos.length && (grave || !segurando || curtas > 4)) return encerrar(falha === 'aborted' ? null : ERROS[falha] || (falha ? 'Não consegui ouvir. Tente de novo ou digite o item.' : ''), falha);
         if (grave || curtas > 4) return encerrar();
-        if (prontos.length && !reabrir()) { if (segurando) aoPausar?.(); else encerrar(); return; }
+        if (prontos.length && !reabrir() && inteiro()) { // cortado antes do preço: volta a ouvir
+          if (segurando) aoPausar?.(); else encerrar(); return; }
         try { abrir(); } catch { encerrar(); }
       };
       r.start();

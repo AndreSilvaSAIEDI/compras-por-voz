@@ -1,5 +1,5 @@
 // Separa vários itens ditos de uma vez: "5 tomates a 5 reais e uma alface a 2 reais".
-import { interpretar, preparar, PESO, EMBALAGEM, FIM } from './interpretador.js';
+import { interpretar, preparar, CENTS, PESO, EMBALAGEM, FIM } from './interpretador.js';
 
 const MEDIDA = `(?:${PESO}|${EMBALAGEM})`;
 const COMANDO = 'adicionar|adiciona|adicione|acrescentar|acrescenta|acrescente|colocar|coloca|coloque|incluir|inclui|inclua|peguei|lançar|lança|lance|remover|remova|mudar|mude';
@@ -17,7 +17,7 @@ const mistura = (antes, depois) => SALGADO.test(antes) && TEMPEROS.test(depois) 
 const CENTAVOS = `(?:\\s(?:e\\s)?\\d{1,2}\\scentavos?${FIM}|\\se\\s\\d{2}(?=$|\\se\\s|\\s(?:o|a|por|cada|no|ao)\\s|\\scada$)|\\se\\s(?:2[5-9]|[3-9]\\d)${FIM}(?!\\s${MEDIDA}${FIM}))?`;
 const DEPOIS = `(?:\\s(?:cada(?:\\s(?:um|uma|1))?${FIM}|(?:o|a|por)\\s${MEDIDA}${FIM}(?!\\sde\\s)|(?:(?:no|ao|de)\\s)?(?:total|todo|tudo)${FIM}))*`;
 const FORTE = `R\\$\\d+(?:,\\d+)?${FIM}${CENTAVOS}|\\d+(?:,\\d+)?\\s(?:reais|real)${FIM}${CENTAVOS}|\\d{1,2}\\scentavos?${FIM}|\\d+,\\d{2}${FIM}(?!\\s${MEDIDA}${FIM})|\\d+,\\d{2}\\s(?:kg|quilos?)(?=\\se\\s)`;
-const FRACO = `|\\d{1,3}\\se\\s(?:2[5-9]|[3-9]\\d)${FIM}(?!\\s${MEDIDA}${FIM})|(?:a|à|por|custa)\\s\\d{1,3}${FIM}(?!\\s(?:${MEDIDA}|reais|real|centavos?|e\\s\\d{2})${FIM})`;
+const FRACO = `|\\d{1,3}\\s${CENTS}|\\d{3,4}${FIM}(?!\\s(?:${MEDIDA}|metros?|rolos?|folhas?|sachês?|cápsulas?|reais|real)${FIM})|\\d{1,3}\\se\\s(?:2[5-9]|[3-9]\\d)${FIM}(?!\\s${MEDIDA}${FIM})|(?:a|à|por|custa)\\s\\d{1,3}${FIM}(?!\\s(?:${MEDIDA}|reais|real|centavos?|e\\s\\d{2})${FIM})`;
 
 const limpar = t => t.replace(/^(?:\s|(?:e|mais|também|depois|aí)\s)+/i, '').replace(/(?:\s(?:e|mais|também))+\s*$/i, '').trim();
 

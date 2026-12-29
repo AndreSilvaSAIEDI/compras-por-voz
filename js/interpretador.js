@@ -53,7 +53,24 @@ export function preparar(texto) {
     .replace(new RegExp(`(\\d)(${PESO}|reais)${FIM}`, 'gi'), '$1 $2')
     .replace(/\s*\/\s*(kg|quilo|l|litro)(?=\s|$)/gi, ' o $1')
     .replace(/\s+/g, ' ').trim();
-  return numerosPorExtenso(t);
+  return precoComoHora(numerosPorExtenso(t));
+}
+
+// Sem "reais", o reconhecedor escreve o preço como hora: "às 5 e 90", "às 5h90", "às 5 horas e 90".
+const CONTADO = `(?:${PESO}|${EMBALAGEM}|metros?|rolos?|folhas?|sachês?|cápsulas?)`;
+// 25 a 99 são centavos; de 10 a 24 só quando não vem outro produto depois ("a 5 e 12 ovos").
+export const CENTS = `(?:(?:2[5-9]|[3-9]\\d)${FIM}(?!\\s${CONTADO}${FIM})|\\d{2}(?=$|\\s(?:cada|e|o|a|por|no|ao|total)(?:\\s|$)))`;
+function precoComoHora(t) {
+  const re = (f, g = 'gi') => new RegExp(f, g);
+  return t
+    .replace(re(`(\\d)\\s(?:vírgula|ponto)\\s(\\d{1,2})${FIM}`), '$1,$2')
+    .replace(re(`(\\d)\\s(?:é|&|i)\\s(?=\\d{2}${FIM})`), '$1 e ')
+    .replace(re(`(^|\\s)(\\d{1,3})[/-](\\d{2})${FIM}`), '$1$2,$3')
+    .replace(re(`(^|\\s)(\\d{1,3})\\s?(?:horas?|hrs?|hs?)\\s?(?:e\\s)?(\\d{2})(?:\\s?min(?:utos?)?)?${FIM}`), '$1$2,$3')
+    .replace(re(`(^|\\s)(?:às|ás|as|à|há)\\s(?=(?:R\\$)?\\d)`), '$1a ')
+    .replace(re(`(^|\\s)a\\s(\\d{1,3})\\s?(?:horas?|hrs?|hs?)${FIM}`), '$1a $2')
+    .replace(re(`(^|\\s)a\\s(\\d{1,3})\\se\\smei[ao]${FIM}(?!\\s${CONTADO})`), '$1a $2,50')
+    .replace(re(`(^|\\s)(a\\s(?:R\\$)?|R\\$)(\\d{1,3})\\s(?:e\\s)?(${CENTS})`), '$1$2$3,$4');
 }
 
 const centavos = (r, c) => {
@@ -82,7 +99,7 @@ function acharPreco(s, solto) {
     || null;
 }
 
-const LIGACAO = /\s(?:por|a|à|é|e|de|da|do|com|no|na|valor|preço|custa|custando|custou|está|tá|sai|saiu|deu|foi|cada|um|x)$/i;
+const LIGACAO = /\s(?:por|a|à|às|ás|as|há|é|e|de|da|do|com|no|na|valor|preço|custa|custando|custou|está|tá|sai|saiu|deu|foi|cada|um|x)$/i;
 function limparNome(t) {
   let s = ` ${t.replace(/\s+/g, ' ').trim()}`, antes;
   do { antes = s; s = s.replace(LIGACAO, ''); } while (s !== antes);
