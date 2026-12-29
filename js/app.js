@@ -510,18 +510,21 @@ function botaoEntrada() {
 }
 $('#frase').oninput = botaoEntrada;
 const painel = $('#ouvindo');
-// O bipe é do celular e o navegador não deixa silenciar. Desligado, o microfone não reabre
-// a cada pausa (um bipe só) e o app não vibra.
-const SONS = 'compras-sons', chaveSons = $('#sons');
-const comSons = () => chaveSons.checked;
-chaveSons.checked = localStorage.getItem(SONS) !== 'nao';
-chaveSons.onchange = () => { try { localStorage.setItem(SONS, chaveSons.checked ? 'sim' : 'nao'); } catch { /* só não lembra */ } };
+// O bipe é do celular e o navegador não deixa silenciar; sem reabrir o microfone nas pausas, toca um só.
+function opcao(id, chave) {
+  const c = $(id);
+  // "compras-sons" era a chave única que valia para as duas opções.
+  c.checked = (localStorage.getItem(chave) ?? localStorage.getItem('compras-sons')) !== 'nao';
+  c.onchange = () => { try { localStorage.setItem(chave, c.checked ? 'sim' : 'nao'); } catch { /* só não lembra */ } };
+  return () => c.checked;
+}
+const ouvirPausas = opcao('#op-pausas', 'compras-pausas'), vibrar = opcao('#op-vibrar', 'compras-vibrar');
 const mic = $('#mic');
 if (temVoz) {
   const CANCELAR = 90; // quanto arrastar para a esquerda
   let dedo = null, soToque = false, repetir = false, fimDoDedo = 0;
   const voz = criarVoz({
-    reabrir: comSons,
+    reabrir: ouvirPausas,
     // No carrinho, ainda sem preço: vale esperar o resto da frase chegar.
     completo: textos => aba === 'lista' || interpretar(separarAgora(textos).pop() || '').valor != null,
     aoPausar: () => { if (dedo) $('#ouvindo h2').textContent = 'Pronto. Solte para enviar'; },
@@ -580,7 +583,7 @@ if (temVoz) {
     voz.concluir(); // ainda enviava a fala anterior: lança já e ouve a próxima
     try { mic.setPointerCapture(e.pointerId); } catch { /* segue sem captura */ }
     dedo = { id: e.pointerId, x: e.clientX, t: Date.now() };
-    if (comSons()) navigator.vibrate?.(15);
+    if (vibrar()) navigator.vibrate?.(15);
     voz.segurar();
   };
   mic.onpointermove = e => {
@@ -590,7 +593,7 @@ if (temVoz) {
     if (dx > -CANCELAR) return;
     dedo.cancelado = true;
     voz.cancelar();
-    if (comSons()) navigator.vibrate?.(30);
+    if (vibrar()) navigator.vibrate?.(30);
     avisar('Cancelado. Nada foi lançado.');
   };
   const soltar = e => {
