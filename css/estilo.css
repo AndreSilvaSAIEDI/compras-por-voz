@@ -134,6 +134,13 @@ main > section { display: none; min-width: 0; }
 .cartao { background: var(--papel); box-shadow: var(--sombra); border-radius: 20px; padding: 18px; margin-bottom: 20px; }
 .cartao p { color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
 .cartao p:empty { display: none; }
+.chave { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-size: 18px; font-weight: 700; color: var(--tinta); cursor: pointer; }
+.chave input { flex: none; appearance: none; -webkit-appearance: none; width: 54px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 16px; background: var(--suave); position: relative; cursor: pointer; transition: background .15s; }
+.chave input::before { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.chave input:checked { background: #1a7f5e; }
+.chave input:checked::before { transform: translateX(22px); }
+#mic[aria-pressed=true] { animation: pulsar .6s ease-in-out infinite alternate; }
+@keyframes pulsar { to { opacity: .55; } }
 .cartao button { margin-top: 14px; }
 #btn-conta { background: var(--campo); }
 #btn-convidar { width: 100%; }

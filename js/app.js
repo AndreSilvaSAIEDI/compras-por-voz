@@ -510,11 +510,21 @@ function botaoEntrada() {
 }
 $('#frase').oninput = botaoEntrada;
 const painel = $('#ouvindo');
+// O bipe é do celular e o navegador não deixa silenciar. Desligado, o microfone não reabre
+// a cada pausa (um bipe só) e o app não vibra.
+const SONS = 'compras-sons', chaveSons = $('#sons');
+const comSons = () => chaveSons.checked;
+chaveSons.checked = localStorage.getItem(SONS) !== 'nao';
+chaveSons.onchange = () => { try { localStorage.setItem(SONS, chaveSons.checked ? 'sim' : 'nao'); } catch { /* só não lembra */ } };
 const mic = $('#mic');
 if (temVoz) {
   const CANCELAR = 90; // quanto arrastar para a esquerda
   let dedo = null, soToque = false, repetir = false, fimDoDedo = 0;
   const voz = criarVoz({
+    reabrir: comSons,
+    // No carrinho, ainda sem preço: vale esperar o resto da frase chegar.
+    completo: textos => aba === 'lista' || interpretar(separarAgora(textos).pop() || '').valor != null,
+    aoPausar: () => { if (dedo) $('#ouvindo h2').textContent = 'Pronto. Solte para enviar'; },
     aoMudar: (on, segurando) => {
       mic.setAttribute('aria-pressed', String(on));
       painel.hidden = !on;
@@ -565,11 +575,12 @@ if (temVoz) {
   });
 
   mic.onpointerdown = e => {
-    if (e.button || dedo || voz.ativo || soToque) return;
+    if (e.button || dedo || soToque || voz.ativo && !painel.hidden) return;
     e.preventDefault();
+    voz.concluir(); // ainda enviava a fala anterior: lança já e ouve a próxima
     try { mic.setPointerCapture(e.pointerId); } catch { /* segue sem captura */ }
     dedo = { id: e.pointerId, x: e.clientX, t: Date.now() };
-    navigator.vibrate?.(15);
+    if (comSons()) navigator.vibrate?.(15);
     voz.segurar();
   };
   mic.onpointermove = e => {
@@ -579,7 +590,7 @@ if (temVoz) {
     if (dx > -CANCELAR) return;
     dedo.cancelado = true;
     voz.cancelar();
-    navigator.vibrate?.(30);
+    if (comSons()) navigator.vibrate?.(30);
     avisar('Cancelado. Nada foi lançado.');
   };
   const soltar = e => {
@@ -590,8 +601,7 @@ if (temVoz) {
     if (repetir) { repetir = false; if (e.type === 'pointerup') voz.alternar(); return; }
     if (d.cancelado || !voz.ativo) return;
     if (!voz.ouviu && (e.type !== 'pointerup' || Date.now() - d.t < 400)) { voz.cancelar(); avisar('Segure o microfone enquanto fala e solte para enviar.'); return; }
-    $('#ouvindo h2').textContent = 'Enviando…';
-    $('#arraste').hidden = true;
+    painel.hidden = true; // a tela volta na hora; o item entra em seguida
     voz.soltar();
   };
   mic.onpointerup = mic.onpointercancel = soltar;
@@ -612,7 +622,7 @@ if ('serviceWorker' in navigator) {
   let jaTinha = !!sw.controller;
   let recarregar = false;
   // Recarregar com a janela do Google aberta perderia o login.
-  const tentar = () => { if (recarregar && !btnEntrar.disabled && painel.hidden && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
+  const tentar = () => { if (recarregar && !btnEntrar.disabled && painel.hidden && mic.getAttribute('aria-pressed') !== 'true' && !document.querySelector('dialog[open]') && !$('#frase').value) { recarregar = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => { if (jaTinha) { recarregar = true; tentar(); } jaTinha = true; });
   setInterval(tentar, 3000);
   sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
