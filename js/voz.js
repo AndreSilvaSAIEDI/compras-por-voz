@@ -1,4 +1,5 @@
-// Microfone: um toque ouve vários itens e só termina após alguns segundos de silêncio.
+// Microfone: ouve enquanto o botão está seguro. Sem segurar (teclado, leitor de tela ou aparelho que
+// não deixa), ouve até alguns segundos de silêncio.
 const Reconhecedor = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const temVoz = Boolean(Reconhecedor);
 
@@ -7,7 +8,7 @@ const ERROS = {
   'service-not-allowed': 'A voz não está liberada neste aparelho. Use o microfone do teclado ou digite.',
   'audio-capture': 'Nenhum microfone encontrado. Digite o item.',
   network: 'Sem internet para reconhecer a voz. Digite o item ou use o microfone do teclado.',
-  'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
+  'no-speech': 'Não ouvi nada. Segure o microfone enquanto fala.',
   'language-not-supported': 'Este navegador não reconhece português. Digite o item.',
 };
 
@@ -19,12 +20,12 @@ const continuo = !/Android/i.test(navigator.userAgent);
 export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro }) {
   let atual = null;
 
-  function ouvir() {
+  function ouvir(segurando) {
     const prontos = []; // trechos de sessões já encerradas do microfone
-    let sessao = [], rec = null, relogio = 0, ultimo = '', acabou = false, parando = false;
+    let sessao = [], rec = null, relogio = 0, ultimo = '', acabou = false, parando = false, curtas = 0;
     const tudo = () => [...prontos, ...sessao];
 
-    const encerrar = erro => {
+    const encerrar = (erro, codigo) => {
       if (acabou) return;
       acabou = true; atual = null;
       clearTimeout(relogio);
@@ -32,21 +33,25 @@ export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro }) {
       try { r?.abort(); } catch { /* já estava fechado */ }
       aoMudar(false);
       const ouvido = tudo();
-      if (ouvido.length) aoFinal(ouvido); else if (erro !== null) aoErro(erro || ERROS['no-speech']);
+      if (ouvido.length) aoFinal(ouvido); else if (erro !== null) aoErro(erro || ERROS['no-speech'], codigo);
     };
+    const cancelar = () => { prontos.length = 0; sessao = []; encerrar(null); };
     // Pede o resultado final do que ainda está sendo reconhecido; se ele não vier, usa o parcial.
     const parar = () => {
       if (acabou) return;
       clearTimeout(relogio);
       parando = true;
-      relogio = setTimeout(() => encerrar(), 1500);
+      relogio = setTimeout(() => encerrar(), tudo().length ? 1500 : 4000); // sem nada ainda, a internet pode estar lenta
       if (!rec) return encerrar();
       try { rec.stop(); } catch { encerrar(); }
     };
-    const esperar = () => { if (parando) return; clearTimeout(relogio); relogio = setTimeout(parar, SILENCIO); };
+    const esperar = () => { if (parando || segurando) return; clearTimeout(relogio); relogio = setTimeout(parar, SILENCIO); };
+    // Quem solta em cima da última sílaba não perde o fim da palavra.
+    const soltar = () => { if (!acabou && !parando) { clearTimeout(relogio); relogio = setTimeout(parar, 300); } };
 
     function abrir() {
       const r = rec = new Reconhecedor();
+      const inicio = Date.now();
       let falha = null;
       r.lang = 'pt-BR'; r.interimResults = true; r.maxAlternatives = 4; r.continuous = continuo;
       r.onresult = e => {
@@ -73,17 +78,26 @@ export function criarVoz({ aoMudar, aoParcial, aoFinal, aoErro }) {
         rec = null;
         prontos.push(...sessao); sessao = [];
         if (parando) return encerrar();
-        if (!prontos.length) return encerrar(falha === 'aborted' ? null : ERROS[falha] || (falha ? 'Não consegui ouvir. Tente de novo ou digite o item.' : ''));
-        if (falha && falha !== 'no-speech') return encerrar();
+        const grave = falha && falha !== 'no-speech';
+        curtas = Date.now() - inicio < 400 ? curtas + 1 : 0;
+        if (!prontos.length && (grave || !segurando || curtas > 4)) return encerrar(falha === 'aborted' ? null : ERROS[falha] || (falha ? 'Não consegui ouvir. Tente de novo ou digite o item.' : ''), falha);
+        if (grave || curtas > 4) return encerrar();
         try { abrir(); } catch { encerrar(); }
       };
       r.start();
     }
 
     try { abrir(); } catch { acabou = true; atual = null; aoErro('Não consegui abrir o microfone. Digite o item.'); return; }
-    atual = { parar };
-    aoMudar(true);
+    atual = { parar, soltar, cancelar, ouviu: () => tudo().length > 0 };
+    aoMudar(true, segurando);
   }
 
-  return { alternar() { if (atual) atual.parar(); else ouvir(); } };
+  return {
+    segurar() { if (!atual) ouvir(true); },
+    soltar() { atual?.soltar(); },
+    cancelar() { atual?.cancelar(); },
+    alternar() { if (atual) atual.parar(); else ouvir(false); },
+    get ativo() { return !!atual; },
+    get ouviu() { return !!atual?.ouviu(); },
+  };
 }

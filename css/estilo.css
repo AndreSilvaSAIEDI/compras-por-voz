@@ -172,6 +172,15 @@ nav button[aria-current=page] { color: var(--acao); font-weight: 700; }
 .ondas i { width: 8px; height: 48px; border-radius: 4px; background: var(--amarelo); animation: onda 1s ease-in-out infinite alternate; transform: scaleY(.25); }
 .ondas i:nth-child(2) { animation-delay: -.7s; } .ondas i:nth-child(3) { animation-delay: -.3s; } .ondas i:nth-child(4) { animation-delay: -.9s; } .ondas i:nth-child(5) { animation-delay: -.5s; }
 #parar { background: #fff; color: #0c3b2e; width: 100%; min-height: 56px; border-radius: 28px; }
+#mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#mic svg { pointer-events: none; }
+#mao { display: none; }
+.segurando #mao { position: fixed; left: var(--mx); top: var(--my); width: 92px; height: 92px; margin: -46px; border-radius: 50%; display: grid; place-items: center; background: var(--amarelo); color: var(--amarelo-tinta); box-shadow: 0 0 0 12px rgb(255 210 31 / .22); transform: translateX(var(--dx)); }
+.segurando #mao svg { width: 40px; }
+#ouvindo.segurando { align-items: flex-end; padding: 0; user-select: none; -webkit-user-select: none; }
+.segurando .folha { padding-bottom: calc(var(--rodape) + 8px); border-radius: 32px 32px 0 0; animation: none; }
+.segurando .ondas { margin-bottom: 0; }
+#arraste { position: fixed; left: 0; top: var(--my); width: calc(var(--mx) - 64px); margin: 0; transform: translateY(-50%); text-align: right; font-size: 16px; font-weight: 600; opacity: .85; }
 #parar:focus-visible { outline-color: var(--amarelo); }
 @keyframes onda { to { transform: scaleY(1); } }
 @keyframes subir { from { transform: translateY(40%); opacity: 0; } }

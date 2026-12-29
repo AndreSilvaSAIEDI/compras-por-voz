@@ -72,7 +72,7 @@ function avisar(texto, botao, acao) {
   b.hidden = !botao; b.textContent = botao || ''; b.onclick = acao || null;
   a.hidden = false;
   clearTimeout(relogio);
-  relogio = setTimeout(() => { a.hidden = true; }, 7000);
+  relogio = setTimeout(() => { a.hidden = true; }, botao && texto.length < 70 ? 3500 : 5500); // erro e texto longo pedem mais leitura
 }
 
 /* ---------- desenho ---------- */
@@ -130,9 +130,9 @@ function desenhar() {
   $('#progresso i').style.width = `${L2 ? (L2 - faltam) / L2 * 100 : 0}%`;
   $('#info-lista').textContent = dados.lista.length ? `${faltam ? `Faltam ${faltam} de ${dados.lista.length}` : 'Tudo marcado'}` : '';
   $('#itens-lista').replaceChildren(...(dados.lista.length ? grupos(dados.lista, 'lista')
-    : [vazio('📝', 'O que está faltando em casa?', 'Toque no microfone e fale, por exemplo: “2 quilos de tomate”.')]));
+    : [vazio('📝', 'O que está faltando em casa?', 'Segure o microfone, fale “2 quilos de tomate” e solte.')]));
   $('#itens-carrinho').replaceChildren(...(dados.carrinho.length ? grupos(dados.carrinho, 'carrinho')
-    : [vazio('🛒', 'Seu carrinho está vazio', 'Pegou um produto? Toque no microfone e fale: “refrigerante coca-cola 8,50”.')]));
+    : [vazio('🛒', 'Seu carrinho está vazio', 'Pegou um produto? Segure o microfone, fale “refrigerante coca-cola 8,50” e solte.')]));
   $('#btn-finalizar').hidden = !dados.carrinho.length;
   $('#itens-historico').replaceChildren(...(dados.historico.length ? dados.historico.map(compra)
     : [vazio('🧾', 'Nenhuma compra finalizada', 'Quando você finalizar uma compra, ela aparece aqui com data e total.')]));
@@ -380,7 +380,7 @@ $('#btn-copiar').onclick = async () => {
   catch { linkConvite.select(); }
 };
 dc.querySelector('form').onsubmit = () => {
-  navigator.share({ title: 'Compras por voz', text: 'Vamos usar a mesma lista de compras? Abra o link e aceite o convite:', url: linkConvite.value }).catch(() => {});
+  navigator.share({ title: 'Falou, Levou', text: 'Vamos usar a mesma lista de compras? Abra o link e aceite o convite:', url: linkConvite.value }).catch(() => {});
 };
 $('#btn-desvincular').onclick = e => {
   const botao = e.currentTarget;
@@ -512,36 +512,94 @@ $('#frase').oninput = botaoEntrada;
 const painel = $('#ouvindo');
 const mic = $('#mic');
 if (temVoz) {
+  const CANCELAR = 90; // quanto arrastar para a esquerda
+  let dedo = null, soToque = false, repetir = false, fimDoDedo = 0;
   const voz = criarVoz({
-    aoMudar: on => {
+    aoMudar: (on, segurando) => {
       mic.setAttribute('aria-pressed', String(on));
       painel.hidden = !on;
       if (on) {
         $('#aviso').hidden = true;
         $('#ouvido').textContent = aba === 'lista' ? '“2 quilos de tomate”' : '“coca-cola oito e cinquenta”';
         $('#ouvido').className = 'exemplo';
-        $('#parar').textContent = 'Parar';
         $('#espera').hidden = true;
         $('#ouvindo h2').textContent = aba === 'lista' ? 'Fale o que falta comprar' : 'Fale o produto e o preço';
-        $('#parar').focus();
+        painel.classList.toggle('segurando', segurando);
+        $('#parar').hidden = segurando;
+        $('#parar').textContent = 'Parar';
+        $('#arraste').hidden = !segurando;
+        $('#arraste').textContent = '‹ Arraste para cancelar';
+        if (segurando) {
+          // O microfone do painel aparece bem embaixo do dedo.
+          const m = mic.getBoundingClientRect();
+          painel.style.setProperty('--mx', `${m.left + m.width / 2}px`);
+          painel.style.setProperty('--my', `${m.top + m.height / 2}px`);
+          painel.style.setProperty('--rodape', `${innerHeight - m.top}px`);
+          painel.style.setProperty('--dx', '0px');
+        } else $('#parar').focus();
       } else mic.focus({ preventScroll: true });
     },
     aoParcial: textos => {
-      const frases = separarAgora(textos);
+      const frases = separarAgora(textos), segurando = painel.classList.contains('segurando');
       $('#ouvido').className = frases.length > 1 ? 'varios' : '';
       $('#ouvido').replaceChildren(...(frases.length > 1 ? frases : [textos.join(' ')]).map(t => el('span', {}, t)));
       $('#ouvido').scrollTop = 1e6;
-      $('#ouvindo h2').textContent = frases.length > 1 ? `${frases.length} itens. Pode continuar falando` : 'Pode continuar falando';
-      $('#parar').textContent = 'Lançar agora';
+      const dica = segurando ? 'Solte para enviar' : 'Pode continuar falando';
+      if (!segurando || dedo) $('#ouvindo h2').textContent = frases.length > 1 ? `${frases.length} itens. ${dica}` : dica;
+      if (segurando) return;
+      $('#parar').textContent = 'Enviar agora';
       // Barra que esvazia enquanto ninguém fala.
       const b = $('#espera');
       b.hidden = false;
       b.replaceChildren(el('i', { style: `animation-duration:${SILENCIO}ms` }));
     },
     aoFinal: trechos => { $('#frase').value = lancar(trechos); botaoEntrada(); },
-    aoErro: avisar,
+    aoErro: (texto, codigo) => {
+      // Há aparelho que só libera o microfone num toque completo: aí ouvimos sem precisar segurar.
+      if (!soToque && ['not-allowed', 'service-not-allowed'].includes(codigo)) {
+        soToque = true;
+        if (dedo) { repetir = true; return; }
+      }
+      avisar(texto);
+    },
   });
-  mic.onclick = $('#parar').onclick = () => voz.alternar();
+
+  mic.onpointerdown = e => {
+    if (e.button || dedo || voz.ativo || soToque) return;
+    e.preventDefault();
+    try { mic.setPointerCapture(e.pointerId); } catch { /* segue sem captura */ }
+    dedo = { id: e.pointerId, x: e.clientX, t: Date.now() };
+    navigator.vibrate?.(15);
+    voz.segurar();
+  };
+  mic.onpointermove = e => {
+    if (dedo?.id !== e.pointerId || !voz.ativo) return;
+    const dx = Math.min(0, e.clientX - dedo.x);
+    painel.style.setProperty('--dx', `${dx}px`);
+    if (dx > -CANCELAR) return;
+    dedo.cancelado = true;
+    voz.cancelar();
+    navigator.vibrate?.(30);
+    avisar('Cancelado. Nada foi lançado.');
+  };
+  const soltar = e => {
+    if (dedo?.id !== e.pointerId) return;
+    const d = dedo;
+    dedo = null; fimDoDedo = Date.now();
+    painel.style.setProperty('--dx', '0px');
+    if (repetir) { repetir = false; if (e.type === 'pointerup') voz.alternar(); return; }
+    if (d.cancelado || !voz.ativo) return;
+    if (!voz.ouviu && (e.type !== 'pointerup' || Date.now() - d.t < 400)) { voz.cancelar(); avisar('Segure o microfone enquanto fala e solte para enviar.'); return; }
+    $('#ouvindo h2').textContent = 'Enviando…';
+    $('#arraste').hidden = true;
+    voz.soltar();
+  };
+  mic.onpointerup = mic.onpointercancel = soltar;
+  mic.oncontextmenu = e => e.preventDefault();
+  // Teclado e leitor de tela: um toque liga, outro desliga.
+  mic.onclick = () => { if (Date.now() - fimDoDedo > 700) voz.alternar(); };
+  $('#parar').onclick = () => voz.alternar();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) voz.cancelar(); });
 } else mic.onclick = () => { $('#frase').focus(); avisar('Este navegador não reconhece voz. Use o microfone do teclado ou digite.'); };
 
 // Outra aba aberta do app: mostra sempre os dados mais recentes.

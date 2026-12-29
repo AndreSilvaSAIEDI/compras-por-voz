@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Compras por voz</title>
+<title>Falou, Levou</title>
 <meta name="description" content="Lista de compras e total do carrinho por voz">
 <meta name="theme-color" content="#0c3b2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Compras">
+<meta name="apple-mobile-web-app-title" content="Falou, Levou">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/compras-192.png">
 <link rel="apple-touch-icon" href="icones/compras-180.png">
@@ -18,7 +18,7 @@
 <body data-aba="lista">
 <section id="tela-entrar" aria-labelledby="t-entrar">
   <img src="icones/compras-192.png" alt="" width="112" height="112">
-  <h1 id="t-entrar">Compras por voz</h1>
+  <h1 id="t-entrar">Falou, Levou</h1>
   <p>Entre com sua conta Google para usar o app. Suas compras ficam salvas mesmo se você trocar ou formatar o celular.</p>
   <button type="button" id="btn-entrar" class="principal">Entrar com Google</button>
   <p id="entrar-aviso" role="status"></p>
@@ -76,7 +76,7 @@
   <form id="entrada" autocomplete="off">
     <input id="frase" type="text" enterkeyhint="done" aria-label="Digite o item">
     <button type="submit" id="btn-incluir" class="redondo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button type="button" id="mic" class="redondo" aria-pressed="false" aria-label="Falar item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" class="cheio"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+    <button type="button" id="mic" class="redondo" aria-pressed="false" aria-label="Falar item: segure enquanto fala"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" class="cheio"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
   </form>
   <nav aria-label="Telas">
     <button type="button" data-ir="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Lista</span></button>
@@ -93,6 +93,8 @@
     <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div id="espera" aria-hidden="true" hidden></div>
     <button type="button" id="parar">Parar</button>
+    <p id="arraste" hidden></p>
+    <span id="mao" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3" class="cheio"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></span>
   </div>
 </div>
 

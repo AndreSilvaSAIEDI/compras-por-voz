@@ -36,6 +36,15 @@ const CARRINHO = [
   [['remover leite', 'arroz 20 reais'], [['remover', 'Leite'], ['Arroz', 1, 'un', 2000]]],
   ['mudar leite para 5 e 79', [['mudar', 'Leite']]],
   ['8,50', [['precoUltimo', 850]]],
+  ['Tempero Cebola Alho e Salva', [['Tempero Cebola Alho e Salva', 1, 'un', null]]],
+  ['tempero cebola alho e salsa 4,50', [['Tempero cebola alho e salsa', 1, 'un', 450]]],
+  ['tempero cebola, alho e salsa 4,50 e leite 5,49', [['Tempero cebola alho e salsa', 1, 'un', 450], ['Leite', 1, 'un', 549]]],
+  [['tempero', 'cebola alho e salsa', '4,50'], [['Tempero cebola alho e salsa', 1, 'un', 450]]],
+  [['tempero cebola', 'alho e salsa 4,50'], [['Tempero cebola alho e salsa', 1, 'un', 450]]],
+  [['leite', 'integral', '5,49', '2 pães 8 reais'], [['Leite integral', 1, 'un', 549], ['Pães', 2, 'un', 800]]],
+  ['pizza presunto e queijo 15,90', [['Pizza presunto e queijo', 1, 'un', 1590]]],
+  ['queijo e presunto 12 reais', [['Queijo e presunto', 1, 'un', 1200]]],
+  ['2 detergentes e 3 esponjas', [['Detergentes', 2, 'un', null], ['Esponjas', 3, 'un', null]]],
 ];
 const LISTA = [
   ['arroz, feijão e 2 quilos de tomate', [['Arroz', 1, 'un'], ['Feijão', 1, 'un'], ['Tomate', 2, 'kg']]],
@@ -47,6 +56,13 @@ const LISTA = [
   ['biscoito de água e sal', [['Biscoito de água e sal', 1, 'un']]],
   ['suco de laranja e acerola', [['Suco de laranja e acerola', 1, 'un']]],
   ['1 quilo e meio de carne e pão', [['Carne', 1.5, 'kg'], ['Pão', 1, 'un']]],
+  ['tempero cebola alho e salva', [['Tempero cebola alho e salva', 1, 'un']]],
+  ['tempero cebola, alho e salsa', [['Tempero cebola alho e salsa', 1, 'un']]],
+  ['tempero cebola alho e salsa e arroz', [['Tempero cebola alho e salsa', 1, 'un'], ['Arroz', 1, 'un']]],
+  ['suco de laranja e leite', [['Suco de laranja', 1, 'un'], ['Leite', 1, 'un']]],
+  ['bolo de cenoura e chocolate', [['Bolo de cenoura e chocolate', 1, 'un']]],
+  ['tempero e arroz', [['Tempero', 1, 'un'], ['Arroz', 1, 'un']]],
+  ['cebola, alho e salsa', [['Cebola', 1, 'un'], ['Alho', 1, 'un'], ['Salsa', 1, 'un']]],
   ['banana 1 quilo e meio', [['Banana', 1.5, 'kg']]],
 ];
 for (const [t, esperado] of CARRINHO) test(`vários no carrinho: ${t}`, () => assert.deepEqual(ler(t), esperado));
