@@ -93,15 +93,39 @@ function linha(item, qual) {
       'aria-label': item.produto, onclick: () => marcar(item) }), dadosItem, lixeira);
 }
 
+// Categorias recolhidas, lembradas em cada aparelho: "lista:Limpeza", "carrinho:Bebidas"...
+const RECOLHIDAS = 'compras-recolhidas';
+let recolhidas = new Set();
+try { recolhidas = new Set(JSON.parse(localStorage.getItem(RECOLHIDAS)) || []); } catch { /* começa tudo aberto */ }
+function recolher(chaves, sim, foco) {
+  chaves.forEach(k => sim ? recolhidas.add(k) : recolhidas.delete(k));
+  try { localStorage.setItem(RECOLHIDAS, JSON.stringify([...recolhidas])); } catch { /* só não lembra */ }
+  desenhar();
+  [...document.querySelectorAll('[data-dobra]')].find(b => b.dataset.dobra === foco)?.focus({ preventScroll: true });
+}
+
 function grupos(itens, qual) {
-  return CATEGORIAS.filter(c => itens.some(i => i.categoria === c)).map(cat => {
+  const cats = CATEGORIAS.filter(c => itens.some(i => i.categoria === c)), chaves = cats.map(c => `${qual}:${c}`);
+  const todas = chaves.every(k => recolhidas.has(k));
+  const botaoTodas = cats.length > 1 && el('button', { type: 'button', className: 'dobrar-todas', 'data-dobra': `${qual}:`, onclick: () => recolher(chaves, !todas, `${qual}:`) }, todas ? 'Abrir categorias' : 'Recolher categorias');
+  return [...(botaoTodas ? [botaoTodas] : []), ...cats.map((cat, n) => {
+    const chave = chaves[n], fechada = recolhidas.has(chave);
     const doGrupo = itens.filter(i => i.categoria === cat), soma = somar(doGrupo);
-    return el('section', { className: `categoria${qual === 'lista' ? ' com-marca' : ''}` },
-      el('header', {}, el('span', { className: 'icone', 'aria-hidden': 'true' }, ICONES[cat]), el('h3', {}, cat), el('span', { className: 'num' }, qual === 'carrinho' ? dinheiro(soma) : plural(doGrupo.length, 'item', 'itens'))),
+    const sem = qual === 'carrinho' ? doGrupo.filter(i => i.valor == null).length : 0, faltam = doGrupo.filter(i => !i.feito).length;
+    // Recolhida, a categoria ainda conta o que há dentro.
+    const detalhe = !fechada ? '' : qual === 'lista' ? (faltam ? `Faltam ${faltam} de ${doGrupo.length}` : 'Tudo marcado')
+      : plural(doGrupo.length, 'item', 'itens') + (sem ? `, ${sem} sem preço` : '');
+    const cabeca = el('header', {}, el('h3', {}, el('button', { type: 'button', className: 'dobra', 'data-dobra': chave, 'aria-expanded': String(!fechada), onclick: () => recolher([chave], !fechada, chave) },
+      el('span', { className: 'icone', 'aria-hidden': 'true' }, ICONES[cat]),
+      el('span', { className: 'nome' }, cat, detalhe ? el('small', { className: sem ? 'alerta' : '' }, detalhe) : ''),
+      el('span', { className: 'num' }, qual === 'carrinho' ? dinheiro(soma) : fechada ? '' : plural(doGrupo.length, 'item', 'itens')),
+      el('span', { className: 'seta', 'aria-hidden': 'true' }))));
+    if (fechada) return el('section', { className: 'categoria fechada' }, cabeca);
+    return el('section', { className: `categoria${qual === 'lista' ? ' com-marca' : ''}` }, cabeca,
       el('div', { className: 'colunas', 'aria-hidden': 'true' }, ...[['produto', 'Produto'], ['qtd', 'Qtd'], ['medida', 'Medida'], ...(qual === 'lista' ? [] : [['valor', 'Valor'], ['total', 'Valor total']])]
         .map(([k, t]) => el('span', { className: `c-${k}` }, t))),
       ...doGrupo.map(i => linha(i, qual)));
-  });
+  })];
 }
 const vazio = (icone, titulo, texto) => el('div', { className: 'vazio' }, el('span', { className: 'vazio-icone', 'aria-hidden': 'true' }, icone), el('b', {}, titulo), el('p', {}, texto));
 

@@ -75,10 +75,18 @@ main > section { display: none; min-width: 0; }
 .hero.estourou .barra i { background: #fff; }
 
 .categoria { margin-top: 22px; container-type: inline-size; }
-.categoria > header { display: flex; align-items: center; gap: 10px; padding: 0 4px 8px; }
+.categoria.fechada { margin-top: 10px; }
+.dobra { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; box-shadow: none; }
+.categoria.fechada .dobra { background: var(--papel); box-shadow: var(--sombra); border-radius: 18px; padding: 8px 14px; min-height: 60px; }
+.dobra .nome { flex: 1; min-width: 0; }
+.dobra small { display: block; font-size: 14px; font-weight: 500; color: var(--suave); }
+.dobra small.alerta { font-weight: 700; color: var(--tinta); }
+.seta { flex: none; width: 10px; height: 10px; margin: 0 6px; border: solid var(--suave); border-width: 0 2.5px 2.5px 0; transform: translateY(2px) rotate(225deg); }
+[aria-expanded=false] > .seta { transform: translateY(-2px) rotate(45deg); }
+.dobrar-todas { display: block; margin: 12px 0 -10px auto; min-height: 44px; padding: 0 6px; background: none; color: var(--suave); font-size: 15px; font-weight: 600; box-shadow: none; }
 .icone { font-size: 22px; line-height: 1; }
 .categoria h3 { flex: 1; font-size: 17px; }
-.categoria > header .num { color: var(--suave); font-size: 15px; font-weight: 600; }
+.dobra .num { color: var(--suave); font-size: 15px; font-weight: 600; }
 .linha { display: flex; align-items: stretch; background: var(--papel); box-shadow: var(--sombra); border-radius: 18px; margin-bottom: 8px; overflow: hidden; }
 .linha button { border-radius: 0; }
 .marca { flex: none; width: 56px; padding: 0; display: grid; place-items: center; }
