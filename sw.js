@@ -1,5 +1,5 @@
 // Deixa o app abrir sem internet. Ao publicar uma versão nova, aumente o número.
-const VERSAO = 'compras-v17';
+const VERSAO = 'compras-v18';
 const ARQUIVOS = ['./', 'index.html', 'css/estilo.css', 'js/app.js', 'js/categorias.js', 'js/dados.js', 'js/interpretador.js',
   'js/voz.js', 'js/separador.js', 'js/uniao.js', 'js/sincronia.js', 'js/nuvem.js', 'js/config.js', 'manifest.webmanifest', 'icones/compras-180.png', 'icones/compras-192.png', 'icones/compras-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO)

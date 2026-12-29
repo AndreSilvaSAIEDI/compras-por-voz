@@ -380,7 +380,7 @@ $('#btn-copiar').onclick = async () => {
   catch { linkConvite.select(); }
 };
 dc.querySelector('form').onsubmit = () => {
-  navigator.share({ title: 'Falou, Levou', text: 'Vamos usar a mesma lista de compras? Abra o link e aceite o convite:', url: linkConvite.value }).catch(() => {});
+  navigator.share({ title: 'Mercompras', text: 'Vamos usar a mesma lista de compras? Abra o link e aceite o convite:', url: linkConvite.value }).catch(() => {});
 };
 $('#btn-desvincular').onclick = e => {
   const botao = e.currentTarget;
